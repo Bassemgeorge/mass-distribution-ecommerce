@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
     const tok = code.replace(/\D/g, "");
-    if (tok.length !== 6) { setError("Enter the 6-digit code. / اكتب الكود المكون من ٦ أرقام."); return; }
+    if (tok.length < 6) { setError("Enter the code from the email. / اكتب الكود اللي في الإيميل."); return; }
     if (password.length < 6) { setError("Password must be at least 6 characters. / كلمة السر لازم تكون ٦ حروف على الأقل."); return; }
     if (password !== confirmPassword) { setError("Passwords do not match. / كلمتين السر مش متطابقين."); return; }
     setError(null);
@@ -119,8 +119,8 @@ export default function ForgotPasswordPage() {
 
           {step === "email" ? (
             <form onSubmit={handleEmail} className="space-y-4">
-              <p className="text-gray-500 text-sm">Enter your account email and we&apos;ll send you a 6-digit code.</p>
-              <p className="text-gray-500 text-sm" dir="rtl">اكتب إيميلك وهنبعتلك كود من ٦ أرقام.</p>
+              <p className="text-gray-500 text-sm">Enter your account email and we&apos;ll send you a code.</p>
+              <p className="text-gray-500 text-sm" dir="rtl">اكتب إيميلك وهنبعتلك كود.</p>
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1.5">Email · <span dir="rtl">الإيميل</span></label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inp} placeholder="ahmed@restaurant.eg" autoComplete="email" dir="ltr" />
@@ -137,9 +137,9 @@ export default function ForgotPasswordPage() {
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1.5">Code · <span dir="rtl">الكود</span></label>
                 <input
-                  type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                  value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className={`${inp} text-center text-2xl tracking-[0.5em] font-semibold`} placeholder="••••••" dir="ltr"
+                  type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+                  value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  className={`${inp} text-center text-2xl tracking-[0.35em] font-semibold`} placeholder="••••••••" dir="ltr"
                 />
               </div>
               <div>

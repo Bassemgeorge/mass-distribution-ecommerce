@@ -31,7 +31,7 @@ export default function VerifyEmailPage() {
     const em = email.trim();
     const tok = code.replace(/\D/g, "");
     if (!em) { setError("Please enter your email. / اكتب الإيميل."); return; }
-    if (tok.length !== 6) { setError("Enter the 6-digit code. / اكتب الكود المكون من ٦ أرقام."); return; }
+    if (tok.length < 6) { setError("Enter the code from the email. / اكتب الكود اللي في الإيميل."); return; }
     setError(null);
     setNotice(null);
     setSub(true);
@@ -72,7 +72,7 @@ export default function VerifyEmailPage() {
         <div className="bg-white rounded-2xl border border-gray-200 p-8">
           <h1 className="text-xl font-bold text-[#111111] mb-1">Confirm your email</h1>
           <p className="text-gray-400 text-sm mb-4" dir="rtl">تأكيد الإيميل</p>
-          <p className="text-gray-500 text-sm">We emailed you a 6-digit code. Enter it below.</p>
+          <p className="text-gray-500 text-sm">We emailed you a confirmation code. Enter it below.</p>
           <p className="text-gray-500 text-sm mt-1 mb-5" dir="rtl">اكتب الكود اللي وصلك على الإيميل.</p>
 
           {error && (
@@ -94,9 +94,9 @@ export default function VerifyEmailPage() {
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1.5">Code · <span dir="rtl">الكود</span></label>
               <input
-                type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                className={`${inp} text-center text-2xl tracking-[0.5em] font-semibold`} placeholder="••••••" dir="ltr"
+                type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                className={`${inp} text-center text-2xl tracking-[0.35em] font-semibold`} placeholder="••••••••" dir="ltr"
               />
             </div>
             <button
