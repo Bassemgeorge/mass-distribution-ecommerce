@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [showPw,   setShowPw]   = useState(false);
   const [submitting, setSub]    = useState(false);
   const [error,    setError]    = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   // Coming back from the reset-password page
   const [resetNotice, setResetNotice] = useState<string | null>(null);
@@ -60,7 +61,12 @@ export default function LoginPage() {
 
     if (identifier.includes("@")) {
       const { error: err } = await signIn(identifier, password);
-      if (err) {
+      if (err && /not confirmed/i.test(err)) {
+        setUnconfirmed(true);
+        setError("Your email isn't confirmed yet. / إيميلك لسه متأكدش.");
+        setSub(false);
+      } else if (err) {
+        setUnconfirmed(false);
         setError(err.includes("Invalid") ? "Incorrect email or password." : err);
         setSub(false);
       } else {
@@ -128,6 +134,14 @@ export default function LoginPage() {
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5 mb-5">
               <AlertCircle size={15} className="flex-shrink-0" /> {error}
             </div>
+          )}
+          {unconfirmed && (
+            <Link
+              href={`/account/verify?email=${encodeURIComponent(email.trim())}`}
+              className="mb-5 flex w-full items-center justify-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm"
+            >
+              Confirm with code / أكد بالكود
+            </Link>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">

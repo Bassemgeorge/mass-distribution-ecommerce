@@ -66,3 +66,20 @@ export async function getCurrentSession() {
   const { data: { session } } = await supabase.auth.getSession();
   return session;
 }
+
+// ── 6-digit email codes (immune to Gmail link scanners and cross-browser opens) ──
+
+export async function verifySignupCode(email: string, token: string) {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
+  return { session: data.session, error: error?.message ?? null };
+}
+
+export async function resendSignupCode(email: string) {
+  const { error } = await supabase.auth.resend({ type: "signup", email });
+  return { error: error?.message ?? null };
+}
+
+export async function verifyRecoveryCode(email: string, token: string) {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "recovery" });
+  return { session: data.session, error: error?.message ?? null };
+}

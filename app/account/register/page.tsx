@@ -64,7 +64,7 @@ export default function RegisterPage() {
       setError(err.includes("already registered") ? "An account with this email already exists." : err);
       setSub(false);
     } else if (needsConfirmation) {
-      setDone(true);
+      router.push(`/account/verify?email=${encodeURIComponent(form.email.trim())}`);
     } else {
       router.push("/account/dashboard");
     }

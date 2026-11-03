@@ -144,8 +144,14 @@ export default function ResetPasswordPage() {
             <div className="text-center">
               <AlertCircle size={40} className="text-red-400 mx-auto mb-4" />
               <h1 className="text-lg font-bold text-[#111111] mb-2">Link expired</h1>
-              <p className="text-gray-600 text-sm">This link has expired. Contact us on WhatsApp for a new one.</p>
-              <p className="text-gray-500 text-sm mt-1 mb-6" dir="rtl">اللينك ده انتهى، كلمنا واتساب نبعتلك لينك جديد.</p>
+              <p className="text-gray-600 text-sm">This link has expired. Get a 6-digit code by email, or contact us on WhatsApp.</p>
+              <p className="text-gray-500 text-sm mt-1 mb-6" dir="rtl">اللينك ده انتهى. اطلب كود على الإيميل أو كلمنا واتساب.</p>
+              <Link
+                href="/account/forgot-password"
+                className="mb-3 inline-flex w-full items-center justify-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm"
+              >
+                Get a code instead / ابعتلي كود
+              </Link>
               <a
                 href="https://wa.me/201288895916"
                 target="_blank"
