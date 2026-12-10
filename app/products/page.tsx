@@ -6,7 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Fuse from "fuse.js";
 import ProductCard from "@/components/ProductCard";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
-import { getProducts, getCategoryCounts, getBrandCounts, toProduct, formatSize, availabilityRank, MappedProduct } from "@/lib/db";
+import { availabilityRank, MappedProduct } from "@/lib/db";
+import { useCatalog } from "@/lib/useCatalog";
+import { useLanguage, type Lang } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
+import { brandKey, formatSizeLang, packTypeLabel, productTypeLabel, sizeBandLabel } from "@/lib/catalog-labels";
 import Link from "next/link";
 import { Search, SlidersHorizontal, X, AlertCircle, ChevronDown, PackageSearch } from "lucide-react";
 
@@ -15,151 +19,68 @@ type FacetKey = "type" | "line" | "pack" | "size";
 type Facet = {
   key: FacetKey;
   get: (p: MappedProduct) => string | null;
-  label: string;
-  labelAr: string;
+  labelKey: MessageKey;
   order?: string[];
   numeric?: boolean;
-  optionLabels?: Record<string, string>;
-  tagLabels?: Record<string, string>;
-  format?: (v: string) => string;
+  /** Option label in the dropdown */
+  label?: (v: string, lang: Lang) => string;
+  /** Shorter label for the active-filter tag */
+  tag?: (v: string, lang: Lang) => string;
 };
 
 const TYPE_FACET: Facet = {
   key: "type",
   get: (p) => p.productType,
-  label: "Type",
-  labelAr: "النوع",
+  labelKey: "facet.type",
   order: ["Sunflower", "Corn", "Blend", "Ghee", "Frying oil"],
-  optionLabels: {
-    Sunflower: "Sunflower · عباد الشمس",
-    Corn: "Corn · ذرة",
-    Blend: "Blend · خليط",
-    Ghee: "Ghee · سمن",
-    "Frying oil": "Frying oil (Olein) · زيت قلي (أولين)",
-    "Soft drink": "Soft drink · مشروبات غازية",
-    Juice: "Juice · عصير",
-    "Energy drink": "Energy drink · مشروبات طاقة",
-    Water: "Water · مياه",
-    "Malt drink": "Malt drink · مشروب شعير",
-    Syrup: "Syrup · سيرب",
-    "Fava beans": "Fava beans · فول مدمس",
-    "Sweet corn": "Sweet corn · ذرة حلوة",
-    "Kidney beans": "Kidney beans · فاصوليا حمراء",
-    "Loose tea": "Loose tea · شاي ناعم",
-    "Tea bags": "Tea bags · شاي فتلة",
-    "Instant coffee": "Instant coffee · قهوة سريعة التحضير",
-    "Coffee mix 3in1": "Coffee mix 3in1 · قهوة 3×1",
-    Cappuccino: "Cappuccino · كابتشينو",
-    Tuna: "Tuna · تونة",
-    Tahini: "Tahini · طحينة",
-    Honey: "Honey · عسل",
-    Sugar: "Sugar · سكر",
-    Rice: "Rice · أرز",
-    Flour: "Flour · دقيق",
-    Salt: "Salt · ملح",
-    Vinegar: "Vinegar · خل",
-    "Tomato sauce & paste": "Tomato sauce & paste · صلصة ومعجون طماطم",
-    "Sundried tomatoes": "Sundried tomatoes · طماطم مجففة",
-    "Frozen vegetables": "Frozen vegetables · خضار مجمد",
-    "Frozen fruit": "Frozen fruit · فاكهة مجمدة",
-    "Whole chicken": "Whole chicken · فراخ كاملة",
-    "Chicken parts": "Chicken parts · أجزاء فراخ",
-    Milk: "Milk · حليب",
-    "Barista milk": "Barista milk · حليب باريستا",
-    "Whipping cream": "Whipping cream · كريمة خفق",
-    "Cooking cream": "Cooking cream · كريمة طهي",
-    "Extra virgin": "Extra virgin · بكر ممتاز",
-    Virgin: "Virgin · بكر",
-    "Green olives": "Green olives · زيتون أخضر",
-    "Black olives": "Black olives · زيتون أسود",
-    "Kalamata olives": "Kalamata olives · زيتون كلاماتا",
-    "Olive paste": "Olive paste · زيتون مفروم",
-    Pickles: "Pickles · مخللات",
-    Pasta: "Pasta · مكرونة",
-    Lasagna: "Lasagna · لازانيا",
-    "Shells & cannelloni": "Shells & cannelloni · شيل وكانيلوني",
-    Ketchup: "Ketchup · كاتشب",
-    Mustard: "Mustard · مسطردة",
-    Mayonnaise: "Mayonnaise · مايونيز",
-    BBQ: "BBQ · باربكيو",
-    "Hot & chili sauce": "Hot & chili sauce · صوص حار وشيلي",
-    "Dressings & dips": "Dressings & dips · صوصات ودريسنج",
-    "Spices & seasoning": "Spices & seasoning · توابل وتتبيلات",
-    "Stock powder": "Stock powder · مرقة بودر",
-    "Stock cubes": "Stock cubes · مرقة مكعبات",
-    "Sauce base": "Sauce base · قاعدة صوص",
-    Soups: "Soups · شوربة",
-    "Mashed potato": "Mashed potato · بطاطس مهروسة",
-  },
+  label: productTypeLabel,
 };
 
 // Per-category overrides for a facet's heading
-const FACET_HEADINGS: Record<string, Partial<Record<FacetKey, { label: string; labelAr: string }>>> = {
-  "Olive Oil": { type: { label: "Grade", labelAr: "الدرجة" } },
+const FACET_HEADINGS: Record<string, Partial<Record<FacetKey, { labelKey: MessageKey }>>> = {
+  "Olive Oil": { type: { labelKey: "facet.grade" } },
 };
 
-const LINE_FACET: Facet = { key: "line", get: (p) => p.productLine, label: "Brand", labelAr: "الماركة" };
+const LINE_FACET: Facet = { key: "line", get: (p) => p.productLine, labelKey: "facet.line" };
 
 const PACK_FACET: Facet = {
   key: "pack",
   get: (p) => p.packType,
-  label: "Pack",
-  labelAr: "العبوة",
+  labelKey: "facet.pack",
   order: ["Can", "Plastic bottle", "Glass bottle", "Carton"],
-  optionLabels: {
-    Can: "Can · كانز",
-    "Plastic bottle": "Plastic bottle · بلاستيك",
-    "Glass bottle": "Glass bottle · زجاج",
-    Carton: "Carton · كرتون (تتراباك)",
-    Tin: "Tin · صفيحة",
-    Jar: "Jar · برطمان",
-    Pail: "Pail · جردل",
-    Pouch: "Pouch · باوتش",
-    Amphora: "Amphora · أمفورا",
-    "Box / pack": "Box / pack · علبة",
-    Sachets: "Sachets · أظرف",
-    Bottle: "Bottle · زجاجة",
-    Bulk: "Bulk · جركن / جردل (جملة)",
-  },
+  label: packTypeLabel,
 };
 
 const SIZE_BAND_FACET: Facet = {
   key: "size",
   get: (p) => p.sizeBand,
-  label: "Size",
-  labelAr: "الحجم",
+  labelKey: "facet.size",
   order: ["small", "medium", "large", "bulk"],
-  optionLabels: {
-    small: "Small (up to 1 L/kg) · صغير",
-    medium: "Medium (1.3–2.5) · وسط",
-    large: "Large (4–5) · كبير",
-    bulk: "Bulk & catering (10+) · جملة ومطاعم",
-  },
-  tagLabels: { small: "Small", medium: "Medium", large: "Large", bulk: "Bulk" },
+  label: (v, lang) => sizeBandLabel(v, lang),
+  tag: (v, lang) => sizeBandLabel(v, lang, true),
 };
 
 // Used when a category has sizes but no size bands: one option per actual size, e.g. "250ml"
 const SIZE_VALUE_FACET: Facet = {
   key: "size",
   get: (p) => (p.sizeValue == null ? null : `${p.sizeValue}${p.sizeUnit ?? ""}`),
-  label: "Size",
-  labelAr: "الحجم",
+  labelKey: "facet.size",
   numeric: true,
-  format: (v) => {
+  label: (v, lang) => {
     const m = v.match(/^([\d.]+)(.*)$/);
-    return m ? formatSize(Number(m[1]), m[2]) : v;
+    return m ? formatSizeLang(Number(m[1]), m[2], lang) : v;
   },
 };
 
 // Data-driven: a facet shows for a category once it has ≥2 distinct non-null values there.
 const FACETS: Facet[] = [TYPE_FACET, LINE_FACET, PACK_FACET, SIZE_BAND_FACET];
 
-function optionLabel(f: Facet, v: string) {
-  return f.optionLabels?.[v] ?? f.format?.(v) ?? v;
+function optionLabel(f: Facet, v: string, lang: Lang) {
+  return f.label?.(v, lang) ?? v;
 }
 
-function tagLabel(f: Facet, v: string) {
-  return f.tagLabels?.[v] ?? f.format?.(v) ?? v;
+function tagLabel(f: Facet, v: string, lang: Lang) {
+  return f.tag?.(v, lang) ?? optionLabel(f, v, lang);
 }
 
 // Extra search terms per product_type, for spellings not in the product names
@@ -188,11 +109,22 @@ function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [allProducts, setAllProducts]       = useState<MappedProduct[]>([]);
-  const [categories,  setCategories]        = useState<string[]>([]);
-  const [brands,      setBrands]            = useState<string[]>([]);
-  const [loading,     setLoading]           = useState(true);
-  const [error,       setError]             = useState<string | null>(null);
+  const { t, lang, categoryLabel } = useLanguage();
+  const { products: allProducts, loading, error } = useCatalog();
+
+  const categories = useMemo(
+    () => [...new Set(allProducts.map((p) => p.category))].sort((a, b) => a.localeCompare(b)),
+    [allProducts]
+  );
+  // Brands grouped case-insensitively and trimmed; the first spelling seen is the display name
+  const brands = useMemo(() => {
+    const byKey = new Map<string, string>();
+    allProducts.forEach((p) => {
+      const k = brandKey(p.brand);
+      if (k && !byKey.has(k)) byKey.set(k, p.brand.trim());
+    });
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+  }, [allProducts]);
 
   const [search,         setSearch]         = useState("");
   const [showFilters,    setShowFilters]    = useState(false);
@@ -232,7 +164,7 @@ function ProductsContent() {
       p.delete("pack");
       p.delete("size");
       const brand = p.get("brand");
-      if (brand && next.length > 0 && !allProducts.some((x) => x.brand === brand && next.includes(x.category))) {
+      if (brand && next.length > 0 && !allProducts.some((x) => brandKey(x.brand) === brandKey(brand) && next.includes(x.category))) {
         p.delete("brand");
       }
     });
@@ -245,28 +177,6 @@ function ProductsContent() {
     });
   }
 
-  // Fetch from Supabase
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      try {
-        const [{ data: rows, error: err }, catCounts, brandCounts] = await Promise.all([
-          getProducts(),
-          getCategoryCounts(),
-          getBrandCounts(),
-        ]);
-        if (err) { setError(err); return; }
-        setAllProducts(rows.map(toProduct));
-        setCategories(catCounts.map((c) => c.category));
-        setBrands(brandCounts.map((b) => b.brand));
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load products");
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
   const fuse = useMemo(
     () =>
       new Fuse(allProducts, {
@@ -287,13 +197,15 @@ function ProductsContent() {
   // Brand chips are scoped to the selected categories
   const brandOptions = useMemo(() => {
     if (activeCategories.length === 0) return brands.map((b) => ({ brand: b, count: null as number | null }));
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { brand: string; count: number | null }>();
     allProducts.forEach((p) => {
-      if (activeCategories.includes(p.category)) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+      if (!activeCategories.includes(p.category)) return;
+      const k = brandKey(p.brand);
+      const cur = counts.get(k);
+      if (cur) cur.count = (cur.count ?? 0) + 1;
+      else counts.set(k, { brand: p.brand.trim(), count: 1 });
     });
-    return [...counts.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([brand, count]) => ({ brand, count }));
+    return [...counts.values()].sort((a, b) => a.brand.localeCompare(b.brand));
   }, [allProducts, activeCategories, brands]);
 
   // Facets available for the single selected category
@@ -321,7 +233,7 @@ function ProductsContent() {
   const basePool = useMemo(() => {
     const pool = allProducts.filter((p) => {
       const matchCat   = activeCategories.length === 0 || activeCategories.includes(p.category);
-      const matchBrand = activeBrand === "All" || p.brand === activeBrand;
+      const matchBrand = activeBrand === "All" || brandKey(p.brand) === brandKey(activeBrand);
       const matchSale  = !saleOnly || p.isOnSale;
       return matchCat && matchBrand && matchSale;
     });
@@ -393,10 +305,9 @@ function ProductsContent() {
       {/* Page header */}
       <div className="bg-[#F7F7F5] border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 className="text-2xl font-bold text-[#111111]">Product Catalog</h1>
-          <p className="text-gray-400 text-sm mt-0.5" dir="rtl">كتالوج المنتجات</p>
+          <h1 className="text-2xl font-bold text-[#111111]">{t("products.title")}</h1>
           <p className="text-gray-500 text-sm mt-1">
-            {loading ? "Loading…" : `${filtered.length} of ${allProducts.length} products`} · Credit pricing (ex-VAT)
+            {loading ? t("common.loading") : t("products.count", { shown: filtered.length, total: allProducts.length })} · {t("products.creditPricing")}
           </p>
         </div>
       </div>
@@ -413,10 +324,10 @@ function ProductsContent() {
         {/* Search + filter toggle */}
         <div className="flex gap-2 mb-4">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search products in English or Arabic..."
+              placeholder={t("products.searchPlaceholder")}
               value={search}
               onChange={(e) => {
                 const val = e.target.value;
@@ -430,7 +341,7 @@ function ProductsContent() {
                 }
                 setSearch(val);
               }}
-              className="w-full border border-gray-200 rounded-lg pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#1B4D2E] transition-colors bg-white"
+              className="w-full border border-gray-200 rounded-lg ps-9 pe-4 py-2.5 text-sm focus:outline-none focus:border-[#1B4D2E] transition-colors bg-white"
             />
           </div>
           <button
@@ -439,7 +350,7 @@ function ProductsContent() {
               saleOnly ? "border-red-500 bg-red-600 text-white" : "border-gray-200 text-gray-600 hover:border-red-300 bg-white"
             }`}
           >
-            🏷️ Sale
+            🏷️ {t("products.sale")}
           </button>
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -448,7 +359,7 @@ function ProductsContent() {
             }`}
           >
             <SlidersHorizontal size={15} />
-            Filters
+            {t("products.filters")}
             {hasActiveFilters && <span className="w-1.5 h-1.5 bg-current rounded-full" />}
           </button>
           {hasActiveFilters && (
@@ -456,7 +367,7 @@ function ProductsContent() {
               onClick={clearAll}
               className="flex items-center gap-1.5 px-3 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-500 hover:text-red-500 hover:border-red-200 transition-colors bg-white"
             >
-              <X size={14} /> Clear
+              <X size={14} /> {t("products.clear")}
             </button>
           )}
         </div>
@@ -466,20 +377,20 @@ function ProductsContent() {
           <div className="bg-[#F7F7F5] border border-gray-200 rounded-xl p-5 mb-6 space-y-4">
             {!hideBrandChips && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">Brand</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">{t("products.brand")}</p>
               <div className="flex flex-wrap gap-2">
                 {[{ brand: "All", count: null as number | null }, ...brandOptions].map(({ brand: b, count }) => (
                   <button
                     key={b}
                     onClick={() => setParam("brand", b === "All" ? null : b)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                      activeBrand === b
+                      (b === "All" ? activeBrand === "All" : brandKey(activeBrand) === brandKey(b))
                         ? "bg-[#1B4D2E] text-white border-[#1B4D2E]"
                         : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"
                     }`}
                   >
-                    {b}
-                    {count != null && <span className="ml-1 opacity-60">{count}</span>}
+                    {b === "All" ? t("products.all") : b}
+                    {count != null && <span className="ms-1 opacity-60">{count}</span>}
                   </button>
                 ))}
               </div>
@@ -487,7 +398,7 @@ function ProductsContent() {
             )}
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5"  >Category</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">{t("products.category")}</p>
               <div className="flex flex-wrap gap-2">
                 {["All", ...categories].map((cat) => (
                   <button
@@ -511,7 +422,7 @@ function ProductsContent() {
                          : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"
                     }`}
                   >
-                    {cat}
+                    {cat === "All" ? t("products.all") : categoryLabel(cat)}
                   </button>
                 ))}
               </div>
@@ -521,8 +432,7 @@ function ProductsContent() {
 
         {activeCategories.length === 1 && activeCategories[0] === "Frozen" && (
           <div className="mb-4 rounded-xl border border-[#177A41]/30 bg-[#177A41]/5 px-4 py-2.5 text-sm text-[#177A41]">
-            <p className="font-semibold">Frozen range is being restocked with new prices, back soon.</p>
-            <p dir="rtl">قسم المجمدات بيتجدد بأسعار جديدة، راجعين قريب.</p>
+            <p className="font-semibold">{t("products.frozenNote")}</p>
           </div>
         )}
 
@@ -544,27 +454,27 @@ function ProductsContent() {
                 return (
                   <label key={f.key} className="block min-w-0">
                     <span className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                      {f.label} · <span dir="rtl">{f.labelAr}</span>
+                      {t(f.labelKey)}
                     </span>
                     <span className="relative block">
                       <select
                         value={selected}
                         onChange={(e) => setParam(f.key, e.target.value || null)}
-                        className={`w-full appearance-none rounded-lg border bg-white pl-3 pr-9 py-2.5 text-sm transition-colors focus:outline-none focus:border-[#1B4D2E] ${
+                        className={`w-full appearance-none rounded-lg border bg-white ps-3 pe-9 py-2.5 text-sm transition-colors focus:outline-none focus:border-[#1B4D2E] ${
                           selected ? "border-[#1B4D2E] text-[#1B4D2E] font-semibold" : "border-gray-200 text-gray-700"
                         }`}
                       >
-                        <option value="">All ({others.length})</option>
+                        <option value="">{t("products.allCount", { n: others.length })}</option>
                         {f.values.map((v) => {
                           const n = others.filter((p) => f.get(p) === v).length;
                           return (
                             <option key={v} value={v} disabled={n === 0 && v !== selected}>
-                              {optionLabel(f, v)} ({n})
+                              {optionLabel(f, v, lang)} ({n})
                             </option>
                           );
                         })}
                       </select>
-                      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <ChevronDown size={16} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     </span>
                   </label>
                 );
@@ -580,8 +490,8 @@ function ProductsContent() {
                       key={f.key}
                       className="flex items-center gap-1.5 px-3 py-1 bg-[#1B4D2E] text-white text-xs font-medium rounded-full"
                     >
-                      {tagLabel(f, v)}
-                      <button onClick={() => setParam(f.key, null)} aria-label={`Remove ${v}`}>
+                      {tagLabel(f, v, lang)}
+                      <button onClick={() => setParam(f.key, null)} aria-label={t("products.remove", { name: tagLabel(f, v, lang) })}>
                         <X size={11} />
                       </button>
                     </span>
@@ -601,7 +511,7 @@ function ProductsContent() {
       key={cat}
       className="flex items-center gap-1.5 px-3 py-1 bg-[#111111] text-white text-xs font-medium rounded-full"
     >
-      {cat}
+      {categoryLabel(cat)}
       <button
         onClick={() => setCategoryList(activeCategories.filter((c) => c !== cat))}
       >
@@ -634,14 +544,11 @@ function ProductsContent() {
             <PackageSearch size={28} className="text-[#1B4D2E] flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-[#111111]">
-                Can&apos;t find &quot;<span dir="auto">{search.trim()}</span>&quot;? We&apos;ll source it for you today.
-              </p>
-              <p className="text-sm text-gray-600" dir="rtl">
-                مش لاقيه؟ هنوفره لك النهارده
+                {t("products.cantFindQuery", { q: search.trim() })}
               </p>
             </div>
             <span className="inline-flex items-center justify-center bg-[#1B4D2E] text-white text-sm font-semibold px-4 py-2 rounded-lg">
-              Request it / اطلبه
+              {t("products.requestIt")}
             </span>
           </Link>
         )}
@@ -649,11 +556,11 @@ function ProductsContent() {
         {/* Empty state */}
         {!loading && !error && filtered.length === 0 && (
           <div className="text-center py-24 text-gray-400">
-            <p className="text-lg font-semibold text-gray-600">No products found</p>
-            <p className="text-sm mt-1">Try adjusting your filters or search term.</p>
+            <p className="text-lg font-semibold text-gray-600">{t("products.noResults")}</p>
+            <p className="text-sm mt-1">{t("products.noResultsHint")}</p>
             {hasActiveFilters && (
               <button onClick={clearAll} className="mt-4 text-sm text-[#1B4D2E] font-medium hover:underline">
-                Clear all filters
+                {t("products.clearAll")}
               </button>
             )}
           </div>

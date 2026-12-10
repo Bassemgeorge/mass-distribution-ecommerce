@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Clock, MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/lib/cartStore";
+import { useLanguage } from "@/context/LanguageContext";
 
 const NOTIFY_NUMBER = "201288895916";
 
@@ -12,26 +13,28 @@ export const UNAVAILABLE_REMOVED_MSG =
 
 // ── Pills ────────────────────────────────────────────────────────────────────
 export function ComingSoonPill({ className = "" }: { className?: string }) {
+  const { t } = useLanguage();
   return (
     <span
       className={`inline-flex items-center gap-1 bg-white/95 border border-[#177A41] text-[#177A41] text-xs font-bold px-2.5 py-1 rounded-full ${className}`}
     >
-      Coming soon · new prices <span className="opacity-60">/</span> <span dir="rtl">قريباً · أسعار جديدة</span>
+      {t("product.comingSoonPill")}
     </span>
   );
 }
 
 export function SoldOutPill({ className = "" }: { className?: string }) {
+  const { t } = useLanguage();
   return (
     <span className={`inline-flex items-center gap-1 bg-gray-400 text-white text-xs font-bold px-2.5 py-1 rounded-full ${className}`}>
-      Sold out <span className="opacity-70">/</span> <span dir="rtl">نفدت الكمية</span>
+      {t("product.soldOutPill")}
     </span>
   );
 }
 
 // ── Buttons ──────────────────────────────────────────────────────────────────
 export function UnavailableButton({ kind, size = "sm" }: { kind: "coming_soon" | "sold_out"; size?: "sm" | "lg" }) {
-  const label = kind === "coming_soon" ? <>Coming soon / <span dir="rtl">قريباً</span></> : <>Sold out / <span dir="rtl">نفدت</span></>;
+  const { t } = useLanguage();
   return (
     <button
       disabled
@@ -41,26 +44,24 @@ export function UnavailableButton({ kind, size = "sm" }: { kind: "coming_soon" |
       }`}
     >
       {kind === "coming_soon" && <Clock size={size === "lg" ? 15 : 12} />}
-      {label}
+      {t(kind === "coming_soon" ? "product.comingSoonBtn" : "product.soldOutBtn")}
     </button>
   );
 }
 
-export function notifyLink(nameEn: string, nameAr: string) {
-  const text = `Hi, please notify me when ${nameEn} is available / من فضلك بلغني لما ${nameAr} يتوفر`;
-  return `https://wa.me/${NOTIFY_NUMBER}?text=${encodeURIComponent(text)}`;
-}
-
+/** WhatsApp link asking staff to notify the customer; the message is in the current language. */
 export function NotifyMeLink({ nameEn, nameAr, className = "" }: { nameEn: string; nameAr: string; className?: string }) {
+  const { t, pick } = useLanguage();
+  const text = t("product.notifyMessage", { name: pick(nameEn, nameAr) });
   return (
     <a
-      href={notifyLink(nameEn, nameAr)}
+      href={`https://wa.me/${NOTIFY_NUMBER}?text=${encodeURIComponent(text)}`}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
       className={`inline-flex items-center gap-1 text-xs font-semibold text-[#128C4A] hover:underline ${className}`}
     >
-      <MessageCircle size={12} /> Notify me on WhatsApp / <span dir="rtl">بلغني على واتساب</span>
+      <MessageCircle size={12} /> {t("product.notifyMe")}
     </a>
   );
 }
@@ -84,7 +85,8 @@ function isUnavailable(row: ProductAvailabilityRow | undefined) {
  */
 export function useCartAvailability() {
   const { items, remove } = useCart();
-  const [message, setMessage] = useState<string | null>(null);
+  const { t } = useLanguage();
+  const [message, setMessage] = useState<boolean>(false);
   const checked = useRef(new Set<string>());
 
   const recheck = useCallback(
@@ -98,7 +100,7 @@ export function useCartAvailability() {
       const byId = new Map((data as ProductAvailabilityRow[]).map((r) => [String(r.id), r]));
       const removed = ids.filter((id) => isUnavailable(byId.get(id)));
       removed.forEach((id) => remove(id));
-      if (removed.length > 0) setMessage(UNAVAILABLE_REMOVED_MSG);
+      if (removed.length > 0) setMessage(true);
       return { removed, error: false };
     },
     [remove]
@@ -115,14 +117,14 @@ export function useCartAvailability() {
 
   useEffect(() => {
     if (!message) return;
-    const t = window.setTimeout(() => setMessage(null), 6000);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setMessage(false), 6000);
+    return () => window.clearTimeout(timer);
   }, [message]);
 
   const toast = message ? (
     <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] flex items-start gap-2 max-w-[92vw] w-max bg-[#111111] text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg">
       <AlertCircle size={16} className="text-amber-300 flex-shrink-0 mt-0.5" />
-      <span>{message}</span>
+      <span>{t("product.unavailableRemoved")}</span>
     </div>
   ) : null;
 

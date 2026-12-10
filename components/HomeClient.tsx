@@ -12,6 +12,7 @@ import { toProduct } from "@/lib/db";
 import HeroCarousel from "@/components/HeroCarousel";
 import SmallOrdersBanner from "@/components/SmallOrdersBanner";
 import OrderAgainStrip from "@/components/reorder/OrderAgainStrip";
+import { useLanguage } from "@/context/LanguageContext";
 
 // ── Promo carousel ────────────────────────────────────────────────────────────
 const SALE_END = new Date("2026-09-07T09:00:00+03:00"); // Cairo time
@@ -36,12 +37,15 @@ type TextSlide = {
   gradient: string;
   accent: string;
   badge: string;
+  badgeAr: string;
   watermark: string;
   headline: string;
   headlineAr: string;
   sub: string;
+  subAr: string;
   countdown: string | null;
   cta: string;
+  ctaAr: string;
   href: string;
   image: string;
   imageAlt: string;
@@ -59,6 +63,7 @@ type ImageSlide = {
 type PromoSlide = TextSlide | ImageSlide;
 
 function PromoBanner() {
+  const { t, pick } = useLanguage();
   const [slide, setSlide] = useState(0);
   const { days, hours, mins } = useCountdown(SALE_END);
   const saleActive = Date.now() < SALE_END.getTime();
@@ -70,12 +75,15 @@ function PromoBanner() {
             gradient: "from-[#7a0f14] via-[#c8202c] to-[#E63946]",
             accent: "text-[#E63946]",
             badge: "Limited Time",
+            badgeAr: "لفترة محدودة",
             watermark: "%",
             headline: "10% Off Wadi Food",
-            headlineAr: "خصم ١٠٪ على وادي فوود",
+            headlineAr: "خصم 10% على وادي فوود",
             sub: "Olive oil, olives & pickles — while stock lasts",
-            countdown: `Ends in ${days}d ${hours}h ${mins}m`,
+            subAr: "زيت زيتون وزيتون ومخللات — لحد ما الكمية تخلص",
+            countdown: t("home.promo.endsIn", { d: days, h: hours, m: mins }),
             cta: "Shop the Sale",
+            ctaAr: "تسوق العرض",
             href: "/products?brand=Wadifood",
             image: "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/product-images/wadifood/6223000190418.png",
             imageAlt: "Wadi Food Extra Virgin Olive Oil",
@@ -134,7 +142,7 @@ function PromoBanner() {
           }`}
         >
           {/* Giant translucent watermark */}
-          <div className="hidden sm:flex absolute inset-y-0 right-0 items-center pr-4 pointer-events-none select-none overflow-hidden">
+          <div className="hidden sm:flex absolute inset-y-0 end-0 items-center pe-4 pointer-events-none select-none overflow-hidden">
             <span
               className="text-white/10 font-black leading-none whitespace-nowrap"
               style={{ fontSize: "min(20vw, 200px)" }}
@@ -145,28 +153,27 @@ function PromoBanner() {
 
           {/* Spotlight glow behind product image */}
           <div
-            className="absolute top-1/2 right-[10%] -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full pointer-events-none"
+            className="absolute top-1/2 end-[10%] -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full pointer-events-none"
             style={{ background: "radial-gradient(circle, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0) 70%)" }}
           />
-          <div className="absolute -bottom-24 left-1/4 w-72 h-72 rounded-full bg-black/10 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 start-1/4 w-72 h-72 rounded-full bg-black/10 blur-3xl pointer-events-none" />
 
           <div className="relative max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 py-10 sm:py-0 sm:h-[260px] flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex-1 text-center sm:text-left order-2 sm:order-1">
+            <div className="flex-1 text-center sm:text-start order-2 sm:order-1">
               <span className={`inline-block bg-white ${s.accent} text-xs font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-full mb-3 shadow-md`}>
-                {s.badge}
+                {pick(s.badge, s.badgeAr)}
               </span>
               <h3 className="text-white text-3xl sm:text-4xl font-extrabold leading-tight mb-1 tracking-tight">
-                {s.headline}
+                {pick(s.headline, s.headlineAr)}
               </h3>
-              <p className="text-white/60 text-sm mb-2" dir="rtl">{s.headlineAr}</p>
               <p className="text-white/85 text-sm sm:text-base font-medium mb-5">
-                {s.sub}
+                {pick(s.sub, s.subAr)}
                 {s.countdown && (
-                  <span className="block sm:inline sm:ml-1 font-bold text-white"> · {s.countdown}</span>
+                  <span className="block sm:inline sm:ms-1 font-bold text-white"> · {s.countdown}</span>
                 )}
               </p>
               <span className={`inline-flex items-center gap-1.5 bg-white ${s.accent} font-bold text-sm px-6 py-3 rounded-full group-hover:bg-gray-100 group-hover:scale-105 transition-all duration-300 shadow-xl`}>
-                {s.cta} <ArrowRight size={15} />
+                {pick(s.cta, s.ctaAr)} <ArrowRight size={15} className="rtl:rotate-180" />
               </span>
             </div>
 
@@ -189,7 +196,7 @@ function PromoBanner() {
             <button
               key={i}
               onClick={() => setSlide(i)}
-              aria-label={`Show promo ${i + 1}`}
+              aria-label={t("home.promo.show", { n: i + 1 })}
               className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-6 bg-white" : "w-1.5 bg-white/40"}`}
             />
           ))}
@@ -202,79 +209,67 @@ function PromoBanner() {
 // ── Category config ───────────────────────────────────────────────────────────
 const CATEGORY_CONFIG: Record<
   string,
-  { photo: string; ar: string; hidden?: boolean }
+  { photo: string; hidden?: boolean }
 > = {
   "Beverages": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Beveranges.jpeg",
-    ar: "مشروبات",
   },
 
   "Oil & Ghee": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/oil%20(1).png",
-    ar: "زيت & سمنه",
   },
 
   "Olive Oil": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Olive%20oil.jpeg",
-    ar: "زيت زيتون",
   },
 
   "Pasta": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/italiano.jpeg",
-    ar: "معكرونة",
   },
 
 
   "Sauces": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Sauce.png",
-    ar: "صوصات",
   },
 
   "Milk": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Milk%20(1).png",
-    ar: "ألبان",
   },
 
 
   "Seasonings": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Seasonings%20(1).png",
-    ar: "توابل",
   },
 
   "Coffee and Tea": {
   photo:
     "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/coffee%20and%20tea%20(1).png",
-  ar: "قهوة وشاي",
 },
 
   "Olives & Pickles": {
   photo:
     "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Olives.png",
-  ar: "زيتون ومخللات",
 },
 
   "Beans": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Beans.png",
-    ar: "بقوليات",
   },
 
  "Essentials": {
     photo:
       "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Essentials.png",
-    ar: "اساسيات",
   },
   "Frozen": {
   photo:
     "https://niltkbrsuccfwlaistrz.supabase.co/storage/v1/object/public/categories-imajes/Frozen.jpg",
-  ar: "مجمدات",
 },
 
 };
@@ -330,6 +325,8 @@ interface HomeClientProps {
 }
 
 export default function HomeClient({ featured, totalCount, categoryCounts }: HomeClientProps) {
+  const { t, dir, categoryLabel } = useLanguage();
+  const arrow = <ArrowRight size={16} className="rtl:rotate-180" />;
 
   return (
     <>
@@ -373,7 +370,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
           className="absolute inset-0 z-10"
           style={{
             
-            background: "linear-gradient(to right, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.25) 100%)",
+            background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.25) 100%)`,
 
           }}
         />
@@ -381,16 +378,16 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         <div className="relative z-20 h-full flex flex-col justify-center px-8 sm:px-14 lg:px-20 max-w-2xl">
           <div className="inline-flex items-center gap-2 bg-[#1B4D2E]/70 border border-[#1B4D2E] text-green-300 text-xs font-bold uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-6 self-start backdrop-blur-sm">
             <span className="w-1.5 h-1.5 bg-green-400 rounded-full" />
-            HORECA Distribution · Egypt
+            {t("home.hero.badge")}
           </div>
 
          
           
 
           <p className="text-white/85 text-base leading-relaxed mb-8 max-w-md">
-            Order premium F&amp;B supplies by carton.<br />
-            275+ products from 13 top brands.<br />
-            Delivered across Cairo &amp; Giza in 24–48 hours.
+            {t("home.hero.line1")}<br />
+            {t("home.hero.line2")}<br />
+            {t("home.hero.line3")}
           </p>
 
           <div className="flex flex-wrap gap-3 mb-8">
@@ -398,18 +395,18 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
               href="/products"
               className="inline-flex items-center gap-2 bg-white text-[#1B4D2E] font-semibold px-8 py-4 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-lg"
             >
-              Start Ordering <ArrowRight size={16} />
+              {t("home.hero.start")} {arrow}
             </Link>
             <Link
               href="/products"
               className="inline-flex items-center gap-2 border-2 border-white/70 text-white font-medium px-8 py-4 rounded-full hover:border-white hover:bg-white/10 transition-colors text-sm backdrop-blur-sm"
             >
-              Browse Catalog
+              {t("home.hero.browse")}
             </Link>
           </div>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {["✓ Minimum 1 Carton", "✓ Cairo & Giza Delivery", "✓ 24–48 Hour Lead Time"].map((t) => (
+            {[t("home.hero.chip1"), t("home.hero.chip2"), t("home.hero.chip3")].map((t) => (
               <span key={t} className="text-white/80 text-sm font-medium">{t}</span>
             ))}
           </div>
@@ -432,12 +429,12 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
       <section className="bg-white border-t-2 border-[#1B4D2E] border-b border-gray-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-200">
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x rtl:divide-x-reverse divide-gray-200">
             {[
-              { value: `${totalCount}+`, label: "Products" },
-              { value: "800+",           label: "Customers" },
-              { value: "4,000+",         label: "Monthly Orders" },
-              { value: "Since 2017",     label: "In the Market" },
+              { value: `${totalCount}+`, label: t("home.stats.products") },
+              { value: "800+",           label: t("home.stats.customers") },
+              { value: "4,000+",         label: t("home.stats.orders") },
+              { value: t("home.stats.since"), label: t("home.stats.market") },
             ].map(({ value, label }) => (
               <div key={label} className="flex flex-col items-center gap-1 px-4 py-2">
                 <p className="font-extrabold text-[#1B4D2E] leading-none" style={{ fontSize: 40 }}>{value}</p>
@@ -455,30 +452,27 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
 
       {/* ── EXCLUSIVE 5L OLIVE OIL SPOTLIGHT ─────────────────────────────── */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0d1f14] via-[#122b1c] to-[#0a1810] py-16">
-        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 rounded-full bg-[#1B4D2E]/40 blur-3xl pointer-events-none" />
+        <div className="absolute top-0 start-1/4 w-96 h-96 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 end-1/4 w-96 h-96 rounded-full bg-[#1B4D2E]/40 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="text-center lg:text-left order-2 lg:order-1">
+            <div className="text-center lg:text-start order-2 lg:order-1">
               <span className="inline-flex items-center gap-2 bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-extrabold uppercase tracking-widest px-4 py-2 rounded-full mb-5">
-                ⭐ Exclusive to Mass Distribution
+                {t("home.olive.badge")}
               </span>
               <h2 className="text-white text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight mb-3">
-                The Only 5L Wadi Food<br />Olive Oil in Egypt
+                {t("home.olive.title1")}<br />{t("home.olive.title2")}
               </h2>
-              <p className="text-white/40 text-sm mb-4" dir="rtl">
-                الزيت الوحيد بحجم 5 لتر من وادي فوود في مصر — متوفر حصريًا لدينا
-              </p>
               <p className="text-white/70 text-base leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
-                No other distributor carries the Wadi Food 5L bottle — Virgin or Extra Virgin. If your kitchen goes through olive oil fast, this is the size built for you, and you can only get it here.
+                {t("home.olive.desc")}
               </p>
               <div className="flex flex-wrap justify-center lg:justify-start gap-3">
                 <Link href="/products/12" className="inline-flex items-center gap-2 bg-white text-[#0d1f14] font-bold px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-xl">
-                  Shop Virgin 5L <ArrowRight size={16} />
+                  {t("home.olive.virgin")} {arrow}
                 </Link>
                 <Link href="/products/13" className="inline-flex items-center gap-2 border-2 border-[#D4AF37]/60 text-[#D4AF37] font-bold px-6 py-3.5 rounded-full hover:bg-[#D4AF37]/10 transition-colors text-sm">
-                  Shop Extra Virgin 5L <ArrowRight size={16} />
+                  {t("home.olive.extra")} {arrow}
                 </Link>
               </div>
             </div>
@@ -511,8 +505,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       <section className="bg-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-[#111111]">Shop by Category</h2>
-            <p className="text-gray-400 text-sm mt-0.5" dir="rtl">تسوق حسب الفئة</p>
+            <h2 className="text-2xl font-bold text-[#111111]">{t("home.categories")}</h2>
           </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-5">
   {categoryCounts
@@ -527,7 +520,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         cfg?.photo ??
         "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400&h=300&fit=crop";
 
-      const arLabel = cfg?.ar ?? category;
+      const label = categoryLabel(category);
 
       return (
         <Link
@@ -539,13 +532,13 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
           <div className="relative overflow-hidden  aspect-[3/4] ">
             <img
               src={photoUrl}
-              alt={category}
+              alt={label}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               loading="lazy"
             />
 
             {/* Product Count */}
-            <span className="absolute top-3 right-3 bg-[#1B4D2E] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+            <span className="absolute top-3 end-3 bg-[#1B4D2E] text-white text-xs font-bold px-2.5 py-1 rounded-full">
               {count}
             </span>
           </div>
@@ -553,20 +546,13 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
           {/* Content */}
           <div className="p-4 text-center">
             <h3 className="font-bold text-[#111111] text-sm">
-              {category}
+              {label}
             </h3>
-
-            <p
-              className="text-xs text-gray-500 mt-1"
-              dir="rtl"
-            >
-              {arLabel}
-            </p>
 
             <div className="mt-4">
               <span className="inline-flex items-center gap-2 bg-[#1B4D2E] text-white text-xs font-semibold px-4 py-2 rounded-full group-hover:bg-[#163d24] transition-colors">
-                Shop Now
-                <ArrowRight size={12} />
+                {t("common.shopNow")}
+                <ArrowRight size={12} className="rtl:rotate-180" />
               </span>
             </div>
           </div>
@@ -582,10 +568,9 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       {/* ── BRAND PARTNERS ───────────────────────────────────────────────── */}
       <section className="border-t border-b border-gray-100 py-10" style={{ background: "#F8F8F6" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-7 text-center">
-          <h2 className="text-2xl font-bold text-[#111111]">Trusted Brand Partners</h2>
-          <p className="text-gray-400 text-sm mt-1" dir="rtl">علاماتنا التجارية الموثوقة</p>
+          <h2 className="text-2xl font-bold text-[#111111]">{t("home.brands")}</h2>
         </div>
-        <div className="overflow-hidden">
+        <div className="overflow-hidden" dir="ltr">
           <div className="flex gap-4 w-max brand-scroll-track px-4">
             {[...BRAND_PARTNERS, ...BRAND_PARTNERS].map((b, i) => (
               <div
@@ -610,21 +595,19 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       <section className="bg-[#F7F7F5] py-14 border-t border-gray-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8 text-center">
-            <h2 className="text-2xl font-bold text-[#111111]">Why Order Online?</h2>
-            <p className="text-gray-400 text-sm mt-0.5" dir="rtl">لماذا تطلب عبر الإنترنت؟</p>
+            <h2 className="text-2xl font-bold text-[#111111]">{t("home.why.title")}</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {[
-              { icon: Clock,   title: "Order Anytime",         titleAr: "اطلب في أي وقت",       desc: "24/7 online ordering, delivered within 24–48 hours across Cairo and Giza." },
-              { icon: Package, title: "Carton Pricing",        titleAr: "أسعار الكرتونة",        desc: "Transparent B2B carton prices, minimum 1 carton per SKU, no hidden fees." },
-              { icon: Truck,   title: "Cairo & Giza Delivery", titleAr: "توصيل القاهرة والجيزة", desc: "Fast, reliable delivery across Cairo and Giza within 24–48 hours." },
-            ].map(({ icon: Icon, title, titleAr, desc }) => (
+              { icon: Clock,   title: t("home.why.anytime"),  desc: t("home.why.anytimeDesc") },
+              { icon: Package, title: t("home.why.carton"),   desc: t("home.why.cartonDesc") },
+              { icon: Truck,   title: t("home.why.delivery"), desc: t("home.why.deliveryDesc") },
+            ].map(({ icon: Icon, title, desc }) => (
               <div key={title} className="bg-white border border-gray-200 rounded-2xl p-6 text-center hover:border-[#1B4D2E] hover:shadow-sm transition-all">
                 <div className="w-16 h-16 bg-[#E8F5E9] rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Icon size={32} className="text-[#1B4D2E]" />
                 </div>
-                <h3 className="font-bold text-[#111111] mb-0.5">{title}</h3>
-                <p className="text-xs text-gray-400 mb-3" dir="rtl">{titleAr}</p>
+                <h3 className="font-bold text-[#111111] mb-3">{title}</h3>
                 <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
@@ -637,20 +620,19 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-8">
             <div>
-              <h2 className="text-3xl font-bold text-[#111111] leading-tight">Featured Products</h2>
-              <p className="text-gray-400 text-sm mt-1" dir="rtl">منتجات مختارة</p>
+              <h2 className="text-3xl font-bold text-[#111111] leading-tight">{t("home.featured")}</h2>
             </div>
             <Link
               href="/products"
               className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#1B4D2E] hover:underline"
             >
-              View all {totalCount} <ArrowRight size={15} />
+              {t("home.viewAllN", { n: totalCount })} <ArrowRight size={15} className="rtl:rotate-180" />
             </Link>
           </div>
           {featured.length === 0 ? (
             <div className="text-center py-16 text-gray-400">
               <Package size={32} className="mx-auto mb-3 text-gray-200" />
-              <p className="text-sm">No products yet.</p>
+              <p className="text-sm">{t("home.noProducts")}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -662,7 +644,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
               href="/products"
               className="inline-flex items-center gap-2 bg-[#1B4D2E] text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-[#163d24] transition-colors text-sm shadow-md"
             >
-              View All Products <ArrowRight size={16} />
+              {t("home.viewAll")} {arrow}
             </Link>
           </div>
         </div>
@@ -676,18 +658,11 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
             className="group flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-[#1B4D2E] text-white px-6 py-5 hover:bg-[#163d24] transition-colors"
           >
             <div className="flex-1 min-w-0">
-              <p className="text-lg font-bold">
-                Beat my invoice <span className="opacity-60">/</span> <span dir="rtl">قارن فاتورتك</span>
-              </p>
-              <p className="text-sm text-white/80 mt-0.5">
-                Upload your current supplier invoice. We&apos;ll send you our price line by line, the same day.
-              </p>
-              <p className="text-sm text-white/60 mt-0.5" dir="rtl">
-                ارفع فاتورة موردك الحالي، وهنبعتلك سعرنا صنف بصنف في نفس اليوم.
-              </p>
+              <p className="text-lg font-bold">{t("home.invoice.title")}</p>
+              <p className="text-sm text-white/80 mt-0.5">{t("home.invoice.desc")}</p>
             </div>
             <span className="inline-flex items-center gap-1.5 self-start sm:self-center bg-white text-[#1B4D2E] text-sm font-bold px-5 py-2.5 rounded-full group-hover:bg-gray-100">
-              Upload invoice <ArrowRight size={15} />
+              {t("home.invoice.cta")} <ArrowRight size={15} className="rtl:rotate-180" />
             </span>
           </Link>
         </div>
@@ -697,26 +672,24 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       <section className="bg-[#F7F7F5] border-t border-gray-100 py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10">
-            <h2 className="text-2xl font-bold text-[#111111]">Why Mass Distribution?</h2>
-            <p className="text-gray-400 text-sm mt-0.5" dir="rtl">لماذا ماس للتوزيع؟</p>
+            <h2 className="text-2xl font-bold text-[#111111]">{t("home.md.title")}</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { icon: CheckCircle, title: "100% HORECA Focused",               titleAr: "متخصصون في الضيافة",       desc: "Every product and service is designed specifically for hotels, restaurants, and cafés." },
-              { icon: TrendingUp,  title: "Strong Annual Growth",               titleAr: "نمو سنوي قوي",             desc: "Consistent year-on-year growth backed by deep operator relationships across Egypt." },
-              { icon: Package,     title: `13 Brands, ${totalCount} Products`,  titleAr: "13 علامات تجارية",         desc: "All your HORECA essentials from one trusted distribution partner." },
-              { icon: Truck,       title: "35+ Truck Fleet",                    titleAr: "أكثر من 35 شاحنة",         desc: "Owned trucks and contractor network ensuring nationwide delivery coverage." },
-              { icon: Users,       title: "17-Person Sales Team",               titleAr: "فريق مبيعات من 17 شخصاً", desc: "Field, tele-sales, and customer service — always available when you need us." },
-              { icon: Star,        title: "Trusted Since 2017",                 titleAr: "موثوق منذ 2017",            desc: "8 years of building Egypt's HORECA ecosystem, one relationship at a time." },
-            ].map(({ icon: Icon, title, titleAr, desc }) => (
+              { icon: CheckCircle, title: t("home.md.horeca"),  desc: t("home.md.horecaDesc") },
+              { icon: TrendingUp,  title: t("home.md.growth"),  desc: t("home.md.growthDesc") },
+              { icon: Package,     title: t("home.md.brands", { n: totalCount }), desc: t("home.md.brandsDesc") },
+              { icon: Truck,       title: t("home.md.fleet"),   desc: t("home.md.fleetDesc") },
+              { icon: Users,       title: t("home.md.team"),    desc: t("home.md.teamDesc") },
+              { icon: Star,        title: t("home.md.trusted"), desc: t("home.md.trustedDesc") },
+            ].map(({ icon: Icon, title, desc }) => (
               <div key={title} className="bg-white border border-gray-200 rounded-xl p-5 hover:border-[#1B4D2E] hover:shadow-sm transition-all">
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 bg-[#1B4D2E]/10 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
                     <Icon size={16} className="text-[#1B4D2E]" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-sm text-[#111111] leading-snug">{title}</h3>
-                    <p className="text-xs text-gray-400 mt-0.5 mb-2" dir="rtl">{titleAr}</p>
+                    <h3 className="font-semibold text-sm text-[#111111] leading-snug mb-2">{title}</h3>
                     <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
                   </div>
                 </div>
@@ -731,13 +704,10 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10 text-center">
             <span className="inline-block text-[#1B4D2E] text-xs font-bold uppercase tracking-widest mb-2">
-              Our Customers
+              {t("home.customers.kicker")}
             </span>
-            <h2 className="text-3xl font-bold text-[#111111]">Trusted by Leading HORECA Brands</h2>
-            <p className="text-gray-400 text-sm mt-1" dir="rtl">من عملائنا الموثوقين</p>
-            <p className="text-gray-500 text-sm mt-3 max-w-xl mx-auto">
-              A few of the hotel groups, restaurant chains, and hospitality brands across Egypt who stock through Mass Distribution.
-            </p>
+            <h2 className="text-3xl font-bold text-[#111111]">{t("home.customers.title")}</h2>
+            <p className="text-gray-500 text-sm mt-3 max-w-xl mx-auto">{t("home.customers.desc")}</p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
@@ -756,8 +726,8 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
               </div>
             ))}
             <div className="bg-[#F7F7F5] border border-dashed border-gray-300 rounded-2xl aspect-[3/2] flex flex-col items-center justify-center gap-0.5 hover:border-[#1B4D2E] transition-colors">
-              <span className="text-[#1B4D2E] font-extrabold text-sm">+ Many</span>
-              <span className="text-gray-400 text-[10px] uppercase tracking-wider">More Partners</span>
+              <span className="text-[#1B4D2E] font-extrabold text-sm">{t("home.customers.many")}</span>
+              <span className="text-gray-400 text-[10px] uppercase tracking-wider">{t("home.customers.more")}</span>
             </div>
           </div>
         </div>
@@ -766,21 +736,20 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       {/* ── CTA ──────────────────────────────────────────────────────────── */}
       <section className="bg-[#1B4D2E] text-white py-16">
         <div className="max-w-3xl mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">Ready to grow your business?</h2>
-          <p className="text-white/60 text-sm mb-2" dir="rtl">هل أنت مستعد لتنمية أعمالك؟</p>
-          <p className="text-white/70 mb-8 text-base">800+ clients. 4,000+ monthly orders. Cairo &amp; Giza coverage.</p>
+          <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("home.cta.title")}</h2>
+          <p className="text-white/70 mb-8 text-base">{t("home.cta.desc")}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/products"
               className="inline-flex items-center justify-center gap-2 bg-white text-[#1B4D2E] font-semibold px-6 py-3 rounded-lg hover:bg-gray-100 transition-colors text-sm"
             >
-              Browse Products <ArrowRight size={16} />
+              {t("home.cta.browse")} {arrow}
             </Link>
             <Link
               href="/contact"
               className="inline-flex items-center justify-center gap-2 border border-white/30 text-white font-medium px-6 py-3 rounded-lg hover:border-white hover:bg-white/10 transition-colors text-sm"
             >
-              Contact Us
+              {t("home.cta.contact")}
             </Link>
           </div>
         </div>

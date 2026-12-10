@@ -6,7 +6,8 @@ import { Check, Lock, Minus, Plus, ShoppingCart } from "lucide-react";
 import ProductImage from "./ProductImage";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { formatSize } from "@/lib/db";
+import { useLanguage } from "@/context/LanguageContext";
+import { formatAmount, formatSizeLang } from "@/lib/catalog-labels";
 import { track } from "@/lib/track";
 import { ComingSoonPill, NotifyMeLink, SoldOutPill, UnavailableButton } from "@/components/ProductAvailability";
 
@@ -58,13 +59,11 @@ export default function ProductCard({ product }: Props) {
   const comingSoon = !!product.comingSoon;
   const isSoldOut = !comingSoon && !!product.isSoldOut;
   const [justAdded, setJustAdded] = useState(false);
+  const { t, pick, lang, categoryLabel } = useLanguage();
+  const name = pick(product.nameEn, product.nameAr);
 
   const cartItem = items.find((i) => i.product.id === product.id);
   const qty = cartItem?.quantity ?? 0;
-
-  function formatPrice(value: number) {
-    return Math.round(value).toLocaleString("en-US");
-  }
 
   function handleAdd(e: React.MouseEvent) {
     e.preventDefault();
@@ -98,19 +97,19 @@ export default function ProductCard({ product }: Props) {
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className={`object-contain p-6 group-hover:scale-105 transition-transform duration-300${isSoldOut ? " opacity-40" : ""}`}
         />
-        <span className="absolute top-3 left-3 bg-[#1B4D2E] text-white text-xs font-medium px-2.5 py-1 rounded-full">
+        <span className="absolute top-3 start-3 bg-[#1B4D2E] text-white text-xs font-medium px-2.5 py-1 rounded-full">
           {product.brand}
         </span>
         {comingSoon ? null : isSoldOut ? (
-          <SoldOutPill className="absolute top-3 right-3" />
+          <SoldOutPill className="absolute top-3 end-3" />
         ) : product.isOnSale ? (
-          <span className="absolute top-3 right-3 bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
-            Sale
+          <span className="absolute top-3 end-3 bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
+            {t("product.sale")}
           </span>
         ) : null}
         {product.sizeValue != null && (
-          <span className="absolute bottom-3 left-3 bg-white/90 border border-gray-200 text-[#1B4D2E] text-xs font-bold px-2.5 py-1 rounded-full">
-            {formatSize(product.sizeValue, product.sizeUnit)}
+          <span className="absolute bottom-3 start-3 bg-white/90 border border-gray-200 text-[#1B4D2E] text-xs font-bold px-2.5 py-1 rounded-full">
+            {formatSizeLang(product.sizeValue, product.sizeUnit, lang)}
           </span>
         )}
       </div>
@@ -118,19 +117,15 @@ export default function ProductCard({ product }: Props) {
       {/* Content */}
       <div className="p-4 flex flex-col flex-1">
         <span className="text-xs text-gray-400 uppercase tracking-wider mb-1">
-          {product.category}
+          {categoryLabel(product.category)}
         </span>
 
         <h3 className="font-semibold text-gray-900 text-sm leading-snug mb-0.5 group-hover:text-[#1B4D2E] transition-colors">
-          {product.nameEn}
+          {name}
         </h3>
 
-        <p className="text-xs text-gray-400 mb-1 text-right" dir="rtl">
-          {product.nameAr}
-        </p>
-
         <span className="inline-block bg-[#E8F5E9] text-[#1B4D2E] text-xs font-semibold px-2 py-0.5 rounded-full mt-1">
-          {product.caseCount} pcs / carton
+          {t("product.cartonOf", { n: product.caseCount })}
         </span>
 
         {comingSoon ? (
@@ -150,9 +145,9 @@ export default function ProductCard({ product }: Props) {
           <div className="mt-auto pt-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-xs text-gray-400 flex items-center gap-1">
-                <Lock size={10} /> Price hidden
+                <Lock size={10} /> {t("product.priceHidden")}
               </p>
-              <p className="text-sm font-semibold text-gray-500">Login to see price</p>
+              <p className="text-sm font-semibold text-gray-500">{t("product.loginToSee")}</p>
             </div>
 
             {isSoldOut ? (
@@ -164,25 +159,26 @@ export default function ProductCard({ product }: Props) {
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#1B4D2E] text-white hover:bg-[#163d24] transition-colors"
               >
                 <Lock size={12} />
-                Login to Order
+                {t("product.loginToOrder")}
               </Link>
             )}
           </div>
         ) : (
           <div className="mt-auto pt-4 flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs text-gray-400">Per Carton</p>
+              <p className="text-xs text-gray-400">{t("product.perCarton")}</p>
               {product.isOnSale && product.originalCartonPrice ? (
                 <p className="text-xs text-gray-400 line-through leading-none mb-0.5">
-                  EGP {formatPrice(product.originalCartonPrice)}
+                  {t("common.egp", { amount: formatAmount(product.originalCartonPrice) })}
                 </p>
               ) : null}
               <span className={`text-base font-bold ${product.isOnSale ? "text-red-600" : "text-[#1B4D2E]"}`}>
-                EGP {formatPrice(product.pricePerCarton)}
+                {t("common.egp", { amount: formatAmount(product.pricePerCarton) })}
               </span>
-              <p className="text-xs text-gray-400 mt-0.5">
-                Min. 1 carton · الحد الأدنى كرتونة
+              <p className="text-xs text-gray-500 mt-0.5">
+                {t("product.perPiece", { amount: formatAmount(product.pricePerPiece) })}
               </p>
+              <p className="text-xs text-gray-400 mt-0.5">{t("product.minOneCarton")}</p>
             </div>
 
             {isSoldOut ? (
@@ -218,7 +214,7 @@ export default function ProductCard({ product }: Props) {
                 }`}
               >
                 {justAdded ? <Check size={13} /> : <ShoppingCart size={13} />}
-                {justAdded ? "Added ✓" : "Add"}
+                {justAdded ? t("product.added") : t("product.add")}
               </button>
             )}
           </div>

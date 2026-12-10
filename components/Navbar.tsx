@@ -12,13 +12,15 @@ import CompanySwitcher from "@/components/CompanySwitcher";
 import { displayEmail } from "@/lib/identity";
 import { isSourcingStaffPath } from "@/lib/sourcing";
 import LanguageToggle from "@/components/LanguageToggle";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function Navbar() {
   const { count } = useCart();
+  const { t } = useLanguage();
   const { user, signOut } = useAuth();
   const { activeCompany, companies } = useActiveCompany();
   const visibleEmail = displayEmail(user?.email);
-  const accountLabel = activeCompany?.business_name ?? visibleEmail?.split("@")[0] ?? activeCompany?.login_phone ?? "My Account";
+  const accountLabel = activeCompany?.business_name ?? visibleEmail?.split("@")[0] ?? activeCompany?.login_phone ?? t("nav.myAccount");
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -46,6 +48,13 @@ export default function Navbar() {
   
   if (pathname.startsWith("/admin") || isSourcingStaffPath(pathname)) return null;
 
+  const links = [
+    { href: "/", label: t("nav.home") },
+    { href: "/products", label: t("nav.products") },
+    { href: "/about", label: t("nav.about") },
+    { href: "/contact", label: t("nav.contact") },
+  ];
+
   return (
     <header className="sticky top-0 z-50 bg-[#111111] border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
@@ -65,12 +74,7 @@ export default function Navbar() {
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-8">
-          {[
-            { href: "/", label: "Home" },
-            { href: "/products", label: "Products" },
-            { href: "/about", label: "About" },
-            { href: "/contact", label: "Contact" },
-          ].map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link key={href} href={href} className="text-white/70 hover:text-white text-sm font-medium transition-colors">
               {label}
             </Link>
@@ -84,17 +88,14 @@ export default function Navbar() {
             className="hidden md:inline-flex items-center gap-1.5 border border-white/25 text-white/85 hover:text-white hover:border-white/60 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
           >
             <PackageSearch size={14} />
-            Can&apos;t find it?
-            <span className="hidden xl:inline">
-              <span className="opacity-60">/</span> <span dir="rtl">مش لاقي اللي محتاجه؟</span>
-            </span>
+            {t("nav.cantFind")}
           </Link>
           <LanguageToggle />
-          <Link href="/cart" className="relative p-2 text-white/70 hover:text-white transition-colors">
+          <Link href="/cart" aria-label={t("nav.cart")} className="relative p-2 text-white/70 hover:text-white transition-colors">
             <ShoppingCart size={20} />
             {count > 0 && (
               <span
-                className="absolute -top-0.5 -right-0.5 bg-[#1B4D2E] text-white font-bold rounded-full flex items-center justify-center"
+                className="absolute -top-0.5 -end-0.5 bg-[#1B4D2E] text-white font-bold rounded-full flex items-center justify-center"
                 style={{ width: 18, height: 18, fontSize: 10 }}
               >
                 {count > 9 ? "9+" : count}
@@ -115,29 +116,29 @@ export default function Navbar() {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-gray-200 shadow-lg py-1.5 overflow-hidden">
+                <div className="absolute end-0 mt-2 w-64 bg-white rounded-xl border border-gray-200 shadow-lg py-1.5 overflow-hidden">
                   <div className="px-3 py-2 border-b border-gray-100 mb-1 space-y-2">
                     <div>
-                      <p className="text-xs font-semibold text-[#111111] truncate" dir="auto">{activeCompany?.business_name ?? "My Account"}</p>
+                      <p className="text-xs font-semibold text-[#111111] truncate" dir="auto">{activeCompany?.business_name ?? t("nav.myAccount")}</p>
                       <p className="text-xs text-gray-400 truncate">{visibleEmail ?? activeCompany?.login_phone ?? ""}</p>
                     </div>
                     <CompanySwitcher />
                   </div>
                   <Link href="/account/dashboard" onClick={() => setDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm text-[#111111] hover:bg-gray-50 transition-colors">
-                    <LayoutDashboard size={14} className="text-[#1B4D2E]" /> Dashboard
+                    <LayoutDashboard size={14} className="text-[#1B4D2E]" /> {t("nav.dashboard")}
                   </Link>
                   <Link href="/account/orders" onClick={() => setDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm text-[#111111] hover:bg-gray-50 transition-colors">
-                    <ClipboardList size={14} className="text-[#1B4D2E]" /> My Orders
+                    <ClipboardList size={14} className="text-[#1B4D2E]" /> {t("nav.myOrders")}
                   </Link>
                   <Link href="/account/requests" onClick={() => setDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm text-[#111111] hover:bg-gray-50 transition-colors">
-                    <PackageSearch size={14} className="text-[#1B4D2E]" /> My requests <span className="text-gray-400" dir="rtl">طلباتي</span>
+                    <PackageSearch size={14} className="text-[#1B4D2E]" /> {t("nav.myRequests")}
                   </Link>
                   <Link href="/sourcing/new" onClick={() => setDropdownOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm text-[#111111] hover:bg-gray-50 transition-colors">
-                    <Search size={14} className="text-[#1B4D2E]" /> Can&apos;t find it? <span className="text-gray-400" dir="rtl">مش لاقي؟</span>
+                    <Search size={14} className="text-[#1B4D2E]" /> {t("nav.cantFind")}
                   </Link>
                   <div className="border-t border-gray-100 mt-1 pt-1">
-                    <button onClick={handleSignOut} className="flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left transition-colors">
-                      <LogOut size={14} /> Sign Out
+                    <button onClick={handleSignOut} className="flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-start transition-colors">
+                      <LogOut size={14} /> {t("nav.signOut")}
                     </button>
                   </div>
                 </div>
@@ -148,14 +149,14 @@ export default function Navbar() {
               href="/account/login"
               className="hidden sm:inline-flex items-center gap-1.5 bg-[#1B4D2E] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#163d24] transition-colors"
             >
-              Sign In
+              {t("nav.signIn")}
             </Link>
           )}
 
           <button
             className="md:hidden text-white/70 hover:text-white p-2 transition-colors"
             onClick={() => setOpen(!open)}
-            aria-label="Toggle menu"
+            aria-label={t("nav.toggleMenu")}
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -165,12 +166,7 @@ export default function Navbar() {
       {/* Mobile menu */}
       {open && (
         <div className="md:hidden bg-[#111111] border-t border-white/10 px-4 py-4 flex flex-col gap-1">
-          {[
-            { href: "/", label: "Home" },
-            { href: "/products", label: "Products" },
-            { href: "/about", label: "About" },
-            { href: "/contact", label: "Contact" },
-          ].map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -186,7 +182,7 @@ export default function Navbar() {
             onClick={() => setOpen(false)}
             className="text-white font-semibold py-2.5 border-b border-white/10 transition-colors flex items-center gap-2"
           >
-            <PackageSearch size={14} /> Can&apos;t find it? / <span dir="rtl">مش لاقي اللي محتاجه؟</span>
+            <PackageSearch size={14} /> {t("nav.cantFind")}
           </Link>
 
           {user ? (
@@ -197,21 +193,21 @@ export default function Navbar() {
                 </div>
               )}
               <Link href="/account/dashboard" onClick={() => setOpen(false)} className="text-white/70 hover:text-white font-medium py-2.5 border-b border-white/10 transition-colors flex items-center gap-2">
-                <LayoutDashboard size={14} /> Dashboard
+                <LayoutDashboard size={14} /> {t("nav.dashboard")}
               </Link>
               <Link href="/account/orders" onClick={() => setOpen(false)} className="text-white/70 hover:text-white font-medium py-2.5 border-b border-white/10 transition-colors flex items-center gap-2">
-                <ClipboardList size={14} /> My Orders
+                <ClipboardList size={14} /> {t("nav.myOrders")}
               </Link>
               <Link href="/account/requests" onClick={() => setOpen(false)} className="text-white/70 hover:text-white font-medium py-2.5 border-b border-white/10 transition-colors flex items-center gap-2">
-                <PackageSearch size={14} /> My requests / <span dir="rtl">طلباتي</span>
+                <PackageSearch size={14} /> {t("nav.myRequests")}
               </Link>
-              <button onClick={handleSignOut} className="text-red-400 hover:text-red-300 font-medium py-2.5 text-left flex items-center gap-2 transition-colors">
-                <LogOut size={14} /> Sign Out
+              <button onClick={handleSignOut} className="text-red-400 hover:text-red-300 font-medium py-2.5 text-start flex items-center gap-2 transition-colors">
+                <LogOut size={14} /> {t("nav.signOut")}
               </button>
             </>
           ) : (
             <Link href="/account/login" onClick={() => setOpen(false)} className="text-white/70 hover:text-white font-medium py-2.5 transition-colors">
-              Sign In
+              {t("nav.signIn")}
             </Link>
           )}
         </div>

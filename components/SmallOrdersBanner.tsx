@@ -1,13 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "@/context/LanguageContext";
 
 const css = `
   .mdb *{box-sizing:border-box;margin:0;padding:0}
   .mdb{--g:#1B4D2E;--g2:#123822;--mint:#3AE18B;--cream:#F4F1E8;
     position:relative;width:100%;max-width:1200px;margin:0 auto;aspect-ratio:1200/440;
     background:radial-gradient(120% 140% at 85% 10%,#24613b 0%,var(--g) 45%,var(--g2) 100%);
-    border-radius:18px;overflow:hidden;color:#fff;direction:rtl;
-    font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif}
-  .mdb .logo{position:absolute;top:22px;right:28px;width:130px;z-index:5}
+    border-radius:18px;overflow:hidden;color:#fff}
+  .mdb .logo{position:absolute;top:22px;inset-inline-start:28px;width:130px;z-index:5}
   .mdb .logo img{width:100%;height:auto;display:block}
   .mdb .scene{position:absolute;inset:0;display:grid;grid-template-columns:46% 54%;align-items:center;
     padding:70px 40px 44px;opacity:0;animation:12s infinite both}
@@ -15,7 +17,7 @@ const css = `
   @keyframes mdS1{0%,30%{opacity:1}33.4%,97%{opacity:0}100%{opacity:1}}
   @keyframes mdS2{0%,30%{opacity:0}33.4%,63.4%{opacity:1}66.7%,100%{opacity:0}}
   @keyframes mdS3{0%,63.4%{opacity:0}66.7%,97%{opacity:1}100%{opacity:0}}
-  .mdb .txt{padding-left:10px}
+  .mdb .txt{padding-inline-end:10px}
   .mdb .kick{display:inline-block;font-size:15px;font-weight:700;color:var(--mint);letter-spacing:.2px;margin-bottom:10px}
   .mdb h2{font-size:38px;line-height:1.3;font-weight:800}
   .mdb h2 em{font-style:normal;color:var(--mint)}
@@ -68,7 +70,7 @@ const css = `
   /* below ~1264px the banner is narrower than 1200px: scale text with it */
   @media (min-width:761px) and (max-width:1263px){
     .mdb .scene{padding:5.6vw 3.2vw 3.5vw}
-    .mdb .logo{width:10.3vw;top:1.75vw;right:2.2vw}
+    .mdb .logo{width:10.3vw;top:1.75vw;inset-inline-start:2.2vw}
     .mdb .kick{font-size:max(12px,1.2vw);margin-bottom:.8vw}
     .mdb h2{font-size:3vw}
     .mdb .en{font-size:max(12px,1.19vw);margin-top:.95vw}
@@ -89,7 +91,7 @@ const css = `
   @media (max-width:760px){
     .mdb{aspect-ratio:auto;height:600px}
     .mdb .scene{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:74px 22px 40px;align-items:start}
-    .mdb h2{font-size:28px}.mdb .en{font-size:13.5px}.mdb .logo{width:110px;top:18px;right:20px}
+    .mdb h2{font-size:28px}.mdb .en{font-size:13.5px}.mdb .logo{width:110px;top:18px;inset-inline-start:20px}
     .mdb .art{align-self:end}.mdb .prog{left:22px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -99,10 +101,11 @@ const css = `
 `;
 
 export default function SmallOrdersBanner() {
+  const { t, dir } = useLanguage();
   return (
     <>
       <style>{css}</style>
-      <section className="mdb" aria-label="Small orders, full priority — Mass Distribution">
+      <section className="mdb" dir={dir} aria-label={t("sob.aria")}>
         <div className="logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/md-logo-white.svg" alt="Mass Distribution" width="130" height="47" />
@@ -111,9 +114,8 @@ export default function SmallOrdersBanner() {
         {/* SCENE 1: the problem */}
         <div className="scene s1">
           <div className="txt">
-            <span className="kick in">بتطلب من المصنع على طول؟</span>
-            <h2 className="in d1">أوردرك صغير…<br /><em>يبقى استنى دورك.</em></h2>
-            <p className="en in d2">Ordering straight from the manufacturer? Small orders wait at the back of the line.</p>
+            <span className="kick in">{t("sob.s1.kick")}</span>
+            <h2 className="in d1">{t("sob.s1.h1")}<br /><em>{t("sob.s1.h2")}</em></h2>
           </div>
           <div className="art">
             <svg viewBox="0 0 620 330" aria-hidden="true">
@@ -128,24 +130,24 @@ export default function SmallOrdersBanner() {
               <circle className="smoke b" cx="182" cy="68" r="9" fill="#cfd8d3"/>
               <circle className="smoke c" cx="174" cy="69" r="10" fill="#cfd8d3"/>
               <rect x="88" y="212" width="54" height="70" rx="3" fill="#3f5a4a"/>
-              <text x="113" y="186" textAnchor="middle" fontSize="15" fontWeight="700" fill="#e7efe9">المصنع</text>
+              <text x="113" y="186" textAnchor="middle" fontSize="15" fontWeight="700" fill="#e7efe9">{t("sob.s1.factory")}</text>
               {/* big orders queue */}
               <g className="queue" fontSize="12" fontWeight="700" textAnchor="middle" fill="#123822">
-                <g><rect x="222" y="190" width="78" height="92" rx="4" fill="#b9c9bf"/><rect x="222" y="220" width="78" height="2" fill="#8fa596"/><rect x="222" y="251" width="78" height="2" fill="#8fa596"/><text x="261" y="210">١٢٠٠ كرتونة</text></g>
-                <g><rect x="310" y="206" width="72" height="76" rx="4" fill="#b9c9bf"/><rect x="310" y="236" width="72" height="2" fill="#8fa596"/><text x="346" y="226">٨٠٠ كرتونة</text></g>
-                <g><rect x="392" y="218" width="66" height="64" rx="4" fill="#b9c9bf"/><rect x="392" y="248" width="66" height="2" fill="#8fa596"/><text x="425" y="238">٥٠٠ كرتونة</text></g>
+                <g><rect x="222" y="190" width="78" height="92" rx="4" fill="#b9c9bf"/><rect x="222" y="220" width="78" height="2" fill="#8fa596"/><rect x="222" y="251" width="78" height="2" fill="#8fa596"/><text x="261" y="210">{t("sob.s1.cartons", { n: 1200 })}</text></g>
+                <g><rect x="310" y="206" width="72" height="76" rx="4" fill="#b9c9bf"/><rect x="310" y="236" width="72" height="2" fill="#8fa596"/><text x="346" y="226">{t("sob.s1.cartons", { n: 800 })}</text></g>
+                <g><rect x="392" y="218" width="66" height="64" rx="4" fill="#b9c9bf"/><rect x="392" y="248" width="66" height="2" fill="#8fa596"/><text x="425" y="238">{t("sob.s1.cartons", { n: 500 })}</text></g>
               </g>
               {/* the small customer */}
               <g className="tiny">
                 <rect x="478" y="238" width="44" height="44" rx="4" fill="#3AE18B"/>
                 <path d="M478 252 H522" stroke="#1B4D2E" strokeWidth="2"/>
-                <text x="500" y="300" textAnchor="middle" fontSize="13" fontWeight="800" fill="#3AE18B">أوردرك</text>
+                <text x="500" y="300" textAnchor="middle" fontSize="13" fontWeight="800" fill="#3AE18B">{t("sob.s1.yourOrder")}</text>
               </g>
               {/* clock */}
               <circle cx="500" cy="150" r="30" fill="none" stroke="#fff" strokeWidth="3"/>
               <line x1="500" y1="150" x2="500" y2="132" stroke="#fff" strokeWidth="3" strokeLinecap="round"/>
               <line className="hand" x1="500" y1="150" x2="518" y2="150" stroke="#3AE18B" strokeWidth="3" strokeLinecap="round"/>
-              <text x="500" y="202" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">مستني…</text>
+              <text x="500" y="202" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">{t("sob.s1.waiting")}</text>
             </svg>
           </div>
         </div>
@@ -153,9 +155,8 @@ export default function SmallOrdersBanner() {
         {/* SCENE 2: the solution */}
         <div className="scene s2">
           <div className="txt">
-            <span className="kick in">مع Mass Distribution</span>
-            <h2 className="in d1">كل الماركات اللي محتاجها<br /><em>في أوردر واحد… وعربية واحدة.</em></h2>
-            <p className="en in d2">Every brand you need. One order, one invoice, one delivery.</p>
+            <span className="kick in">{t("sob.s2.kick")}</span>
+            <h2 className="in d1">{t("sob.s2.h1")}<br /><em>{t("sob.s2.h2")}</em></h2>
           </div>
           <div className="art">
             <svg viewBox="0 0 620 330" aria-hidden="true">
@@ -168,11 +169,11 @@ export default function SmallOrdersBanner() {
                 <rect x="60" y="150" width="340" height="112" rx="6" fill="#0f2e1c" stroke="#3AE18B" strokeWidth="3"/>
                 {/* boxes */}
                 <g fontSize="14" fontWeight="800" textAnchor="middle">
-                  <g className="box b1"><rect x="72" y="196" width="60" height="62" rx="4" fill="#F4F1E8"/><text x="102" y="233" fill="#1B4D2E">ألبان</text></g>
-                  <g className="box b2"><rect x="138" y="196" width="60" height="62" rx="4" fill="#F7D774"/><text x="168" y="233" fill="#3d2f00">زيوت</text></g>
-                  <g className="box b3"><rect x="204" y="196" width="60" height="62" rx="4" fill="#F29E6B"/><text x="234" y="233" fill="#3b1600">مكرونة</text></g>
-                  <g className="box b4"><rect x="270" y="196" width="60" height="62" rx="4" fill="#8FC7F2"/><text x="300" y="233" fill="#0c2a42">مشروبات</text></g>
-                  <g className="box b5"><rect x="336" y="196" width="58" height="62" rx="4" fill="#E9707A"/><text x="365" y="233" fill="#3a0006">صوصات</text></g>
+                  <g className="box b1"><rect x="72" y="196" width="60" height="62" rx="4" fill="#F4F1E8"/><text x="102" y="233" fill="#1B4D2E">{t("sob.s2.dairy")}</text></g>
+                  <g className="box b2"><rect x="138" y="196" width="60" height="62" rx="4" fill="#F7D774"/><text x="168" y="233" fill="#3d2f00">{t("sob.s2.oils")}</text></g>
+                  <g className="box b3"><rect x="204" y="196" width="60" height="62" rx="4" fill="#F29E6B"/><text x="234" y="233" fill="#3b1600">{t("sob.s2.pasta")}</text></g>
+                  <g className="box b4"><rect x="270" y="196" width="60" height="62" rx="4" fill="#8FC7F2"/><text x="300" y="233" fill="#0c2a42">{t("sob.s2.drinks")}</text></g>
+                  <g className="box b5"><rect x="336" y="196" width="58" height="62" rx="4" fill="#E9707A"/><text x="365" y="233" fill="#3a0006">{t("sob.s2.sauces")}</text></g>
                 </g>
                 {/* cab */}
                 <path d="M404 180 H470 L512 222 V262 H404 Z" fill="#3AE18B"/>
@@ -187,15 +188,14 @@ export default function SmallOrdersBanner() {
         {/* SCENE 3: the promise */}
         <div className="scene s3">
           <div className="txt">
-            <h2 className="in">الكمية صغيرة؟</h2>
-            <h2 className="in d1"><em>الأولوية كاملة.</em></h2>
-            <p className="en in d2" style={{ fontSize: "18px", color: "#fff", fontWeight: 700 }}>Small orders. Full priority.</p>
+            <h2 className="in">{t("sob.s3.h1")}</h2>
+            <h2 className="in d1"><em>{t("sob.s3.h2")}</em></h2>
             <div className="chips in d3">
-              <span className="chip">ماركات كتير · أوردر واحد</span>
-              <span className="chip">توصيل خلال ٢٤ إلى ٤٨ ساعة</span>
-              <span className="chip">القاهرة والجيزة</span>
+              <span className="chip">{t("sob.s3.chip1")}</span>
+              <span className="chip">{t("sob.s3.chip2")}</span>
+              <span className="chip">{t("sob.s3.chip3")}</span>
             </div>
-            <Link className="cta in d3" href="/products">اطلب دلوقتي <small>Order now</small></Link>
+            <Link className="cta in d3" href="/products">{t("sob.s3.cta")}</Link>
           </div>
           <div className="art">
             <svg viewBox="0 0 620 330" aria-hidden="true">
@@ -209,7 +209,7 @@ export default function SmallOrdersBanner() {
                 <rect x="220" y="160" width="120" height="120" rx="8" fill="#3AE18B"/>
                 <path d="M220 196 H340" stroke="#1B4D2E" strokeWidth="4"/>
                 <path d="M268 160 V196 M292 160 V196" stroke="#1B4D2E" strokeWidth="4"/>
-                <text x="280" y="248" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0b2615">أوردرك</text>
+                <text x="280" y="248" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0b2615">{t("sob.s1.yourOrder")}</text>
                 <path d="M280 112 l10 20 22 3 -16 15 4 22 -20 -11 -20 11 4 -22 -16 -15 22 -3z" fill="#F7D774"/>
               </g>
             </svg>

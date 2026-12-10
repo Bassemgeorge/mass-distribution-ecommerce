@@ -8,6 +8,7 @@ export type Lang = "en" | "ar";
 export const LANG_COOKIE = "lang";
 
 const DICTS = { en, ar };
+const EMPTY: Record<string, string> = {};
 
 interface LanguageContextType {
   lang: Lang;
@@ -17,11 +18,21 @@ interface LanguageContextType {
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
   /** Pick the value for the current language, falling back to the other one if empty. */
   pick: (enValue: string | null | undefined, arValue: string | null | undefined) => string;
+  /** Category label: categories.name_ar in Arabic (when set), categories.name in English. */
+  categoryLabel: (name: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | null>(null);
 
-export function LanguageProvider({ initialLang, children }: { initialLang: Lang; children: ReactNode }) {
+export function LanguageProvider({
+  initialLang,
+  categoriesAr = EMPTY,
+  children,
+}: {
+  initialLang: Lang;
+  categoriesAr?: Record<string, string>;
+  children: ReactNode;
+}) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
   // Switching is client-side only: no navigation, so the cart, page and filters stay as they are.
@@ -48,8 +59,9 @@ export function LanguageProvider({ initialLang, children }: { initialLang: Lang;
         const fallback = lang === "ar" ? enValue : arValue;
         return (primary?.trim() ? primary : fallback) ?? "";
       },
+      categoryLabel: (name) => (lang === "ar" ? categoriesAr[name] ?? name : name),
     };
-  }, [lang, setLang]);
+  }, [lang, setLang, categoriesAr]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

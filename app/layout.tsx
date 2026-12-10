@@ -11,6 +11,7 @@ import Script from "next/script";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { getServerLang } from "@/lib/lang-server";
+import { getCategoryNamesAr } from "@/lib/catalog";
 
 const arabicFont = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -36,11 +37,11 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const lang = await getServerLang();
+  const [lang, categoriesAr] = await Promise.all([getServerLang(), getCategoryNamesAr()]);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`h-full ${arabicFont.variable}`}>
       <body className="min-h-full flex flex-col bg-white text-[#111111] font-sans">
-        <LanguageProvider initialLang={lang}>
+        <LanguageProvider initialLang={lang} categoriesAr={categoriesAr}>
         <AuthProvider>
           <ActiveCompanyProvider>
             <CartProvider>
