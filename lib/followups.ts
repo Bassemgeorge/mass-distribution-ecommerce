@@ -49,8 +49,7 @@ export function whatsappLink(phone: string | null | undefined, name: string | nu
   const greetingName = (name ?? "").trim();
   const message =
     `أهلاً ${greetingName}، معاك نور من Mass Distribution. ` +
-    "شكراً لتسجيلك على موقعنا massdistributioneg.com — حابة أساعدك في أول أوردر " +
-    "(خصم ٥٪ على أول أوردر أونلاين لحد ٣١ أكتوبر).";
+    "شكراً لتسجيلك على موقعنا massdistributioneg.com — حابة أساعدك في أول أوردر.";
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
