@@ -5,8 +5,7 @@
  * per server instance instead of on every page view.
  */
 import { unstable_cache } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
-import { supabase, supabaseUrl } from "./supabase";
+import { supabase } from "./supabase";
 import type { DbProduct } from "./db";
 
 export const CATALOG_REVALIDATE_SECONDS = 300;
@@ -27,20 +26,13 @@ export const getCatalogProducts = unstable_cache(
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ["catalog"] }
 );
 
-// `categories` has RLS with no public read policy, so read it server-side with the service key
-// (only name / name_ar, never sent anywhere but the page). Falls back to the public client.
-function categoriesClient() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return key ? createClient(supabaseUrl, key, { auth: { persistSession: false, autoRefreshToken: false } }) : supabase;
-}
-
 export const getCategories = unstable_cache(
   async (): Promise<CategoryRow[]> => {
-    const { data, error } = await categoriesClient().from("categories").select("name, name_ar").order("name");
+    const { data, error } = await supabase.from("categories").select("name, name_ar").order("name");
     if (error) throw new Error(error.message);
     return (data as CategoryRow[]) ?? [];
   },
-  ["catalog-categories-v1"],
+  ["catalog-categories-v2"],
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ["catalog"] }
 );
 
