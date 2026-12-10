@@ -6,7 +6,9 @@ import { useCart } from "@/lib/cartStore";
 import { Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import ProductImage from "@/components/ProductImage";
 import { useCartAvailability } from "@/components/ProductAvailability";
-import { MIN_ORDER_PROMO_NOTE, getMinOrderTotal, isMinOrderPromoActive } from "@/lib/orderRules";
+import { getMinOrderTotal } from "@/lib/orderRules";
+import { useLanguage } from "@/context/LanguageContext";
+import { cartonsLabel, formatAmount, formatMoney } from "@/lib/catalog-labels";
 import { ReorderNotice, ReorderNoticeText, takeReorderNotice } from "@/components/reorder/useReorder";
 
 // Typeable quantity input — lets B2B buyers enter large carton counts directly
@@ -53,9 +55,10 @@ useEffect(() => {
   setReorderNotice(takeReorderNotice());
 }, []);
 const [notes, setNotes] = useState("");
+const { t, pick, categoryLabel } = useLanguage();
 const MIN_ORDER_TOTAL = getMinOrderTotal();
-const minOrderPromo = isMinOrderPromoActive();
 const belowMinimum = total < MIN_ORDER_TOTAL;
+const minAmount = formatAmount(MIN_ORDER_TOTAL);
 
   if (count === 0) {
     return (
@@ -64,11 +67,10 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
           <div className="w-16 h-16 bg-[#F7F7F5] rounded-2xl flex items-center justify-center mx-auto mb-5">
             <ShoppingBag size={28} className="text-gray-300" />
           </div>
-          <h1 className="text-xl font-bold text-[#111111] mb-1">Your Cart is Empty</h1>
-          <p className="text-gray-400 text-sm mb-1" dir="rtl">سلة التسوق فارغة</p>
-          <p className="text-gray-500 text-sm mb-6">Add some products to get started.</p>
+          <h1 className="text-xl font-bold text-[#111111] mb-1">{t("cart.emptyTitle")}</h1>
+          <p className="text-gray-500 text-sm mb-6">{t("cart.emptyDesc")}</p>
           <Link href="/products" className="inline-flex items-center gap-2 bg-[#1B4D2E] text-white font-semibold px-6 py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm">
-            Browse Products <ArrowRight size={16} />
+            {t("common.browseProducts")} <ArrowRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
         {availabilityToast}
@@ -81,9 +83,8 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
       <div className="bg-[#F7F7F5] border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <h1 className="text-2xl font-bold text-[#111111]">
-            Your Cart <span className="text-gray-400 text-lg font-normal">({count} {count === 1 ? "item" : "items"})</span>
+            {t("cart.title")} <span className="text-gray-400 text-lg font-normal">({cartonsLabel(count, t)})</span>
           </h1>
-          <p className="text-gray-400 text-sm mt-0.5" dir="rtl">سلة التسوق</p>
         </div>
       </div>
 
@@ -93,7 +94,7 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
             <div className="flex-1">
               <ReorderNoticeText notice={reorderNotice} />
             </div>
-            <button onClick={() => setReorderNotice(null)} className="text-amber-700 hover:text-amber-900 text-xs font-semibold">
+            <button onClick={() => setReorderNotice(null)} className="text-amber-700 hover:text-amber-900 text-xs font-semibold" aria-label={t("common.close")}>
               ✕
             </button>
           </div>
@@ -107,13 +108,12 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
                   <ProductImage product={product} className="object-contain w-full h-full p-1.5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs text-gray-400">{product.brand} · {product.category}</span>
-                  <h3 className="font-semibold text-sm text-[#111111] leading-snug truncate">{product.nameEn}</h3>
-                  <p className="text-xs text-gray-400 truncate" dir="rtl">{product.nameAr}</p>
+                  <span className="text-xs text-gray-400">{product.brand} · {categoryLabel(product.category)}</span>
+                  <h3 className="font-semibold text-sm text-[#111111] leading-snug truncate">{pick(product.nameEn, product.nameAr)}</h3>
                   <p className="text-[#1B4D2E] font-semibold mt-0.5 text-sm">
-                    {quantity} {quantity === 1 ? "carton" : "cartons"} × EGP {product.pricePerCarton.toFixed(2)}
+                    {t("cart.line", { cartons: cartonsLabel(quantity, t), price: formatMoney(product.pricePerCarton) })}
                   </p>
-                  <p className="text-xs text-gray-400">= {quantity * product.caseCount} pcs total</p>
+                  <p className="text-xs text-gray-400">{t("cart.pcsTotal", { n: quantity * product.caseCount })}</p>
                 </div>
                 <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden flex-shrink-0">
                   <button
@@ -126,9 +126,9 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
                     className="px-2.5 py-1.5 text-sm font-semibold hover:bg-gray-50 transition-colors"
                   >+</button>
                 </div>
-                <div className="text-right flex-shrink-0">
-                  <p className="font-bold text-sm text-[#111111]">EGP {(product.pricePerCarton * quantity).toFixed(2)}</p>
-                  <button onClick={() => remove(product.id)} className="mt-1 text-gray-300 hover:text-red-400 transition-colors" aria-label="Remove">
+                <div className="text-end flex-shrink-0">
+                  <p className="font-bold text-sm text-[#111111]">{t("common.money", { amount: formatMoney(product.pricePerCarton * quantity) })}</p>
+                  <button onClick={() => remove(product.id)} className="mt-1 text-gray-300 hover:text-red-400 transition-colors" aria-label={t("common.remove")}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -138,13 +138,13 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
             {/* Notes field */}
             <div className="bg-white border border-gray-200 rounded-xl p-4 mt-2">
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                Order Notes
+                {t("cart.notes")}
               </label>
               <textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Delivery instructions, special requests, preferred time…"
+                placeholder={t("cart.notesPlaceholder")}
                 className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#1B4D2E] resize-none transition-colors"
               />
             </div>
@@ -153,30 +153,29 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
           {/* Order summary */}
           <div>
             <div className="bg-[#F7F7F5] rounded-xl p-5 border border-gray-200 sticky top-24">
-              <h2 className="text-base font-bold text-[#111111] mb-5">Order Summary</h2>
+              <h2 className="text-base font-bold text-[#111111] mb-5">{t("cart.summary")}</h2>
               <div className="space-y-2.5 text-sm mb-5">
                 <div className="flex justify-between text-gray-500">
-                  <span>Subtotal (excl. VAT) ({count} {count === 1 ? "carton" : "cartons"})</span>
-                  <span className="font-semibold text-[#111111]">EGP {total.toFixed(2)}</span>
+                  <span>{t("cart.subtotalCartons", { cartons: cartonsLabel(count, t) })}</span>
+                  <span className="font-semibold text-[#111111]">{t("common.money", { amount: formatMoney(total) })}</span>
                 </div>
                 <div className="flex justify-between text-gray-500">
-                  <span>VAT</span>
-                  <span className="font-semibold text-[#111111]">EGP {vatTotal.toFixed(2)}</span>
+                  <span>{t("cart.vat")}</span>
+                  <span className="font-semibold text-[#111111]">{t("common.money", { amount: formatMoney(vatTotal) })}</span>
                 </div>
                 <div className="flex justify-between text-gray-500">
-                  <span>Shipping</span>
-                  <span className="font-medium text-[#1B4D2E]">At checkout</span>
+                  <span>{t("cart.shipping")}</span>
+                  <span className="font-medium text-[#1B4D2E]">{t("cart.shippingAtCheckout")}</span>
                 </div>
                 <div className="border-t border-gray-200 pt-2.5 flex justify-between font-bold text-sm">
-                  <span>Total (incl. VAT)</span>
-                  <span className="text-[#1B4D2E]">EGP {totalInclVat.toFixed(2)}</span>
+                  <span>{t("cart.total")}</span>
+                  <span className="text-[#1B4D2E]">{t("common.money", { amount: formatMoney(totalInclVat) })}</span>
                 </div>
               </div>
              
              {belowMinimum && (
   <p className="mb-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-    Minimum order is EGP {MIN_ORDER_TOTAL.toLocaleString()}.
-    {minOrderPromo && <span className="block mt-0.5 opacity-80">{MIN_ORDER_PROMO_NOTE}</span>}
+    {t("cart.minOrder", { amount: minAmount })}
   </p>
 )}
 
@@ -185,19 +184,18 @@ const belowMinimum = total < MIN_ORDER_TOTAL;
     disabled
     className="block w-full text-center bg-gray-300 text-white font-semibold py-3 rounded-lg cursor-not-allowed text-sm"
   >
-    Minimum order EGP {MIN_ORDER_TOTAL.toLocaleString()}
-    {minOrderPromo && <span className="block text-[11px] font-normal">{MIN_ORDER_PROMO_NOTE}</span>}
+    {t("cart.minOrderBtn", { amount: minAmount })}
   </button>
 ) : (
   <Link
     href={`/checkout${notes ? `?notes=${encodeURIComponent(notes)}` : ""}`}
     className="block w-full text-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm"
   >
-    Proceed to Checkout
+    {t("cart.checkout")}
   </Link>
 )}
               <Link href="/products" className="block w-full text-center text-gray-500 text-sm mt-3 hover:text-[#1B4D2E] transition-colors">
-                Continue Shopping
+                {t("common.continueShopping")}
               </Link>
             </div>
           </div>

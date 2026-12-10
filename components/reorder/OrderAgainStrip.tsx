@@ -11,6 +11,8 @@ import { DbProduct, MappedProduct, toProduct } from "@/lib/db";
 import { track } from "@/lib/track";
 import ProductImage from "@/components/ProductImage";
 import { useReorder } from "@/components/reorder/useReorder";
+import { useLanguage } from "@/context/LanguageContext";
+import { formatAmount } from "@/lib/catalog-labels";
 
 interface RecentOrder {
   id: string;
@@ -22,6 +24,7 @@ export default function OrderAgainStrip() {
   const { user } = useAuth();
   const { companies, loading: companiesLoading } = useActiveCompany();
   const { add } = useCart();
+  const { t, pick } = useLanguage();
   const { startReorder, busyOrder, ui } = useReorder();
   const [products, setProducts] = useState<MappedProduct[]>([]);
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
@@ -88,16 +91,16 @@ export default function OrderAgainStrip() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-bold text-[#111111]">
-              Order again <span className="text-gray-300">/</span> <span dir="rtl">اطلب تاني</span>
+              {t("reorder.againTitle")}
             </h2>
-            <p className="text-xs text-gray-500">From your recent orders · today&apos;s prices</p>
+            <p className="text-xs text-gray-500">{t("reorder.againSub")}</p>
           </div>
           <button
             onClick={() => startReorder(lastOrderId)}
             disabled={busyOrder === lastOrderId}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4D2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163d24] disabled:opacity-60"
           >
-            <RotateCcw size={14} /> Reorder last order / <span dir="rtl">اطلب آخر طلب</span>
+            <RotateCcw size={14} /> {t("reorder.last")}
           </button>
         </div>
 
@@ -108,9 +111,9 @@ export default function OrderAgainStrip() {
                 <div className="h-24 bg-[#F7F7F5] rounded-lg overflow-hidden mb-2">
                   <ProductImage product={p} className="object-contain w-full h-full p-2" />
                 </div>
-                <p className="text-xs font-semibold text-[#111111] leading-snug line-clamp-2 min-h-[2rem]">{p.nameEn}</p>
+                <p className="text-xs font-semibold text-[#111111] leading-snug line-clamp-2 min-h-[2rem]">{pick(p.nameEn, p.nameAr)}</p>
               </Link>
-              <p className="text-sm font-bold text-[#1B4D2E] mt-1">EGP {Math.round(p.pricePerCarton).toLocaleString("en-US")}</p>
+              <p className="text-sm font-bold text-[#1B4D2E] mt-1">{t("common.egp", { amount: formatAmount(p.pricePerCarton) })}</p>
               <button
                 onClick={() => {
                   add(p);
@@ -122,7 +125,7 @@ export default function OrderAgainStrip() {
                   justAdded === p.id ? "bg-[#1B4D2E] text-white" : "bg-[#111111] text-white hover:bg-[#1B4D2E]"
                 }`}
               >
-                {justAdded === p.id ? <Check size={12} /> : <Plus size={12} />} {justAdded === p.id ? "Added" : "Add"}
+                {justAdded === p.id ? <Check size={12} /> : <Plus size={12} />} {justAdded === p.id ? t("reorder.added") : t("product.add")}
               </button>
             </div>
           ))}

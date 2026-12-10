@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useRequireLogin } from "@/lib/useRequireLogin";
 import { useActiveCompany } from "@/context/ActiveCompanyContext";
 import { useReorder } from "@/components/reorder/useReorder";
+import { useLanguage } from "@/context/LanguageContext";
 
 // Used by the weekly reminder email: /reorder?order={id}&utm_source=reorder_email
 function ReorderContent() {
@@ -17,6 +18,7 @@ function ReorderContent() {
   const orderId = params.get("order") ?? "";
   const via = params.get("utm_source") === "reorder_email" ? "reorder_email" : "reorder";
   const { startReorder, ui } = useReorder();
+  const { t } = useLanguage();
   const started = useRef(false);
   const [notFound, setNotFound] = useState(false);
 
@@ -44,12 +46,9 @@ function ReorderContent() {
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center">
           <PackageX size={36} className="text-gray-300 mx-auto mb-3" />
-          <p className="font-semibold text-[#111111]">Order not found</p>
-          <p className="text-sm text-gray-500" dir="rtl">
-            الطلب مش موجود
-          </p>
+          <p className="font-semibold text-[#111111]">{t("order.notFound")}</p>
           <Link href="/account/orders" className="mt-4 inline-block text-sm font-semibold text-[#1B4D2E] hover:underline">
-            My orders / طلباتي →
+            {t("nav.myOrders")}
           </Link>
         </div>
       </div>
@@ -60,9 +59,9 @@ function ReorderContent() {
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3 text-gray-500 text-sm">
         <Loader2 size={24} className="animate-spin text-[#1B4D2E]" />
-        Preparing your cart… <span dir="rtl">بنجهز السلة…</span>
+        {t("reorder.preparing")}
         <Link href="/account/orders" className="mt-2 text-xs font-semibold text-[#1B4D2E] hover:underline">
-          My orders / طلباتي
+          {t("nav.myOrders")}
         </Link>
       </div>
       {ui}

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Loader2, RefreshCw } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function PaymentRetryButton({ orderId }: { orderId: string }) {
   const [loading, setLoading] = useState(false);
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
 
   async function retry() {
@@ -24,10 +26,10 @@ export default function PaymentRetryButton({ orderId }: { orderId: string }) {
         body: JSON.stringify({ orderId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Payment service error.");
+      if (!res.ok) throw new Error(data.error ?? t("payment.serviceError"));
       window.location.href = data.checkoutUrl;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("common.error"));
       setLoading(false);
     }
   }
@@ -43,7 +45,7 @@ export default function PaymentRetryButton({ orderId }: { orderId: string }) {
         className="flex items-center justify-center gap-2 w-full bg-[#1B4D2E] text-white font-semibold py-3 rounded-xl hover:bg-[#163d24] transition-colors text-sm disabled:opacity-60"
       >
         {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-        Try Again
+        {t("payment.tryAgain")}
       </button>
     </>
   );

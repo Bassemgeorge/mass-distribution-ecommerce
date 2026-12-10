@@ -8,9 +8,6 @@ import { useLanguage } from "@/context/LanguageContext";
 
 const NOTIFY_NUMBER = "201288895916";
 
-export const UNAVAILABLE_REMOVED_MSG =
-  "Some items are not available yet and were removed from your cart. / بعض المنتجات غير متاحة حالياً واتشالت من السلة.";
-
 // ── Pills ────────────────────────────────────────────────────────────────────
 export function ComingSoonPill({ className = "" }: { className?: string }) {
   const { t } = useLanguage();

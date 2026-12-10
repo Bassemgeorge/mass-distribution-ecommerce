@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Loader2, Banknote } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function SwitchToCashButton({ orderId }: { orderId: string }) {
   const [loading, setLoading] = useState(false);
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -17,7 +19,7 @@ export default function SwitchToCashButton({ orderId }: { orderId: string }) {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       if (!token) {
-        setError("Please log in to switch payment method.");
+        setError(t("payment.loginToSwitch"));
         setLoading(false);
         return;
       }
@@ -31,10 +33,10 @@ export default function SwitchToCashButton({ orderId }: { orderId: string }) {
         body: JSON.stringify({ orderId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not switch payment.");
+      if (!res.ok) throw new Error(data.error ?? t("payment.switchError"));
       router.push(`/order-confirmation/${orderId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("common.error"));
       setLoading(false);
     }
   }
@@ -50,7 +52,7 @@ export default function SwitchToCashButton({ orderId }: { orderId: string }) {
         className="flex items-center justify-center gap-2 w-full border border-gray-200 text-gray-700 font-semibold py-3 rounded-xl hover:border-[#1B4D2E] hover:text-[#1B4D2E] transition-colors text-sm disabled:opacity-60"
       >
         {loading ? <Loader2 size={16} className="animate-spin" /> : <Banknote size={16} />}
-        Pay Cash on Delivery Instead
+        {t("payment.cashInstead")}
       </button>
     </>
   );

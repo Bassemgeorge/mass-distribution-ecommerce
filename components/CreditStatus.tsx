@@ -1,37 +1,33 @@
+"use client";
+
 import { Loader2, MessageCircle, Mail, Phone } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
 
-export const CREDIT_PAYMENT_LABEL = "Credit (on account) / آجل";
-
-const PILLS: Record<string, { en: string; ar: string; className: string }> = {
-  checking: { en: "Checking your credit…", ar: "جاري مراجعة الآجل", className: "bg-gray-100 text-gray-600 border-gray-200" },
-  approved: { en: "Confirmed · on credit", ar: "تم التأكيد · آجل", className: "bg-[#177A41]/10 text-[#177A41] border-[#177A41]/30" },
-  held: {
-    en: "Awaiting approval: credit limit exceeded",
-    ar: "في انتظار الموافقة: تم تجاوز حد الائتمان",
-    className: "bg-amber-50 text-amber-800 border-amber-200",
-  },
-  rejected: { en: "Not approved, please contact us", ar: "لم تتم الموافقة، برجاء التواصل معنا", className: "bg-red-50 text-red-700 border-red-200" },
+const PILLS: Record<string, { key: MessageKey; className: string }> = {
+  checking: { key: "credit.checking", className: "bg-gray-100 text-gray-600 border-gray-200" },
+  approved: { key: "credit.approved", className: "bg-[#177A41]/10 text-[#177A41] border-[#177A41]/30" },
+  held: { key: "credit.held", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  rejected: { key: "credit.rejected", className: "bg-red-50 text-red-700 border-red-200" },
 };
 
 // Customer-facing only: never pass credit_check details or staff names into these.
 export function CreditStatusPill({ status }: { status: string | null | undefined }) {
+  const { t } = useLanguage();
   const pill = PILLS[status ?? "checking"] ?? PILLS.checking;
   return (
     <span className={`inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium px-2.5 py-1 rounded-full border ${pill.className}`}>
       {(status ?? "checking") === "checking" && <Loader2 size={11} className="animate-spin" />}
-      <span>{pill.en}</span>
-      <span className="opacity-70">/</span>
-      <span dir="rtl">{pill.ar}</span>
+      <span>{t(pill.key)}</span>
     </span>
   );
 }
 
 export function CreditStatusNote({ status }: { status: string | null | undefined }) {
+  const { t } = useLanguage();
   if (status === "held") {
     return (
-      <p className="text-xs text-amber-800 mt-2">
-        Our team will confirm your order shortly. / <span dir="rtl">فريقنا هيأكد طلبك قريباً.</span>
-      </p>
+      <p className="text-xs text-amber-800 mt-2">{t("credit.heldNote")}</p>
     );
   }
   if (status === "rejected") {

@@ -4,6 +4,8 @@ import { CheckCircle, XCircle, ShieldAlert, ArrowRight } from "lucide-react";
 import { verifyRedirectHmac } from "@/lib/paymob";
 import PaymentRetryButton from "./PaymentRetryButton";
 import SwitchToCashButton from "./SwitchToCashButton";
+import { getServerT } from "@/lib/i18n-server";
+import { formatMoney } from "@/lib/catalog-labels";
 
 function createSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -17,6 +19,7 @@ export default async function PaymentResultPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
+  const { lang, t } = await getServerT();
 
   // Reconstruct URLSearchParams from the flat searchParams object
   const params = new URLSearchParams();
@@ -38,15 +41,14 @@ export default async function PaymentResultPage({
       <ResultShell
         icon={<ShieldAlert size={36} className="text-amber-500" />}
         iconBg="bg-amber-50"
-        heading="Checking your payment…"
-        headingAr="نتحقق من حالة الدفع"
-        body="We&apos;re verifying your payment. We&apos;ll confirm by email once complete."
+        heading={t("payment.checking")}
+        body={<p className="text-gray-500 text-sm">{t("payment.checkingBody")}</p>}
       >
         <Link
           href="/products"
           className="block w-full text-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-xl hover:bg-[#163d24] transition-colors text-sm"
         >
-          Continue Shopping
+          {t("common.continueShopping")}
         </Link>
       </ResultShell>
     );
@@ -101,14 +103,13 @@ export default async function PaymentResultPage({
       <ResultShell
         icon={<CheckCircle size={36} className="text-[#1B4D2E]" />}
         iconBg="bg-[#E8F5E9]"
-        heading="Payment Successful"
-        headingAr="تم الدفع بنجاح"
+        heading={t("payment.success")}
         body={
           <>
-            {ref && <p className="text-gray-500 text-sm">Order <span className="font-mono font-bold text-[#1B4D2E]">#{ref}</span></p>}
+            {ref && <p className="text-gray-500 text-sm">{t("payment.order")} <span className="font-mono font-bold text-[#1B4D2E]" dir="ltr">#{ref}</span></p>}
             {totalPaid != null && (
               <p className="text-gray-500 text-sm mt-0.5">
-                Total paid: <span className="font-semibold text-[#111111]">EGP {totalPaid.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+                {t("payment.totalPaid")} <span className="font-semibold text-[#111111]">{t("common.money", { amount: formatMoney(totalPaid) })}</span>
               </p>
             )}
           </>
@@ -119,14 +120,14 @@ export default async function PaymentResultPage({
             href={`/order-confirmation/${orderId}`}
             className="flex items-center justify-center gap-2 w-full text-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-xl hover:bg-[#163d24] transition-colors text-sm"
           >
-            View Order <ArrowRight size={16} />
+            {t("payment.viewOrder")} <ArrowRight size={16} className="rtl:rotate-180" />
           </Link>
         )}
         <Link
           href="/products"
           className="block w-full text-center border border-gray-200 text-gray-700 font-semibold py-3 rounded-xl hover:border-[#1B4D2E] hover:text-[#1B4D2E] transition-colors text-sm"
         >
-          Continue Shopping
+          {t("common.continueShopping")}
         </Link>
       </ResultShell>
     );
@@ -154,12 +155,10 @@ export default async function PaymentResultPage({
     <ResultShell
       icon={<XCircle size={36} className="text-red-500" />}
       iconBg="bg-red-50"
-      heading="Payment Didn't Go Through"
-      headingAr="لم تتم عملية الدفع"
+      heading={t("payment.failedTitle")}
       body={
-        errorMsg
-          ? <p className="text-gray-500 text-sm">{errorMsg}</p>
-          : <p className="text-gray-500 text-sm">The payment was not completed. You can try again or pay cash on delivery.</p>
+        // Paymob's own message is English-only, so Arabic mode always shows our text
+        <p className="text-gray-500 text-sm">{errorMsg && lang === "en" ? errorMsg : t("payment.failedBody")}</p>
       }
     >
       {orderId && <PaymentRetryButton orderId={orderId} />}
@@ -168,7 +167,7 @@ export default async function PaymentResultPage({
         href="/products"
         className="block w-full text-center border border-gray-200 text-gray-500 font-semibold py-3 rounded-xl hover:border-[#1B4D2E] hover:text-[#1B4D2E] transition-colors text-sm"
       >
-        Continue Shopping
+        {t("common.continueShopping")}
       </Link>
     </ResultShell>
   );
@@ -179,14 +178,12 @@ function ResultShell({
   icon,
   iconBg,
   heading,
-  headingAr,
   body,
   children,
 }: {
   icon: React.ReactNode;
   iconBg: string;
   heading: string;
-  headingAr: string;
   body: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -197,8 +194,7 @@ function ResultShell({
           {icon}
         </div>
 
-        <h1 className="text-2xl font-bold text-[#111111] mb-1">{heading}</h1>
-        <p className="text-gray-400 text-sm mb-4" dir="rtl">{headingAr}</p>
+        <h1 className="text-2xl font-bold text-[#111111] mb-4">{heading}</h1>
 
         <div className="mb-6">{body}</div>
 

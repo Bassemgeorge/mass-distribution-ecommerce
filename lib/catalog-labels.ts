@@ -129,3 +129,31 @@ export function formatAmount(value: number): string {
 export function brandKey(brand: string | null | undefined): string {
   return (brand ?? "").trim().toLowerCase();
 }
+
+/** EGP amount with 2 decimals and thousands separators (Western digits), e.g. "12,500.00". */
+export function formatMoney(value: number): string {
+  return (value ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** "1 carton" / "5 cartons" (EN), "كرتونة واحدة" / "5 كرتونة" (AR), using the caller's translator. */
+export function cartonsLabel(n: number, t: (key: "common.carton1" | "common.cartonsN", vars?: Record<string, string | number>) => string): string {
+  return n === 1 ? t("common.carton1") : t("common.cartonsN", { n });
+}
+
+const AREA_AR: Record<string, string> = {
+  Cairo: "القاهرة",
+  Giza: "الجيزة",
+  Alexandria: "الإسكندرية",
+  "New Cairo": "القاهرة الجديدة",
+  "Sheikh Zayed": "الشيخ زايد",
+  "6th of October": "6 أكتوبر",
+  "Sharm El Sheikh": "شرم الشيخ",
+  Hurghada: "الغردقة",
+  Mansoura: "المنصورة",
+  Other: "أخرى",
+};
+
+/** Delivery area label; the stored value stays English. */
+export function areaLabel(area: string, lang: Lang): string {
+  return (lang === "ar" ? AREA_AR[area] : undefined) ?? area;
+}

@@ -4,7 +4,9 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { CheckCircle, MessageCircle, ArrowRight, Package } from "lucide-react";
-import { CREDIT_PAYMENT_LABEL, CreditStatusNote, CreditStatusPill } from "@/components/CreditStatus";
+import { CreditStatusNote, CreditStatusPill } from "@/components/CreditStatus";
+import { useLanguage } from "@/context/LanguageContext";
+import { formatMoney } from "@/lib/catalog-labels";
 import { ReorderButton, useReorder } from "@/components/reorder/useReorder";
 
 const CREDIT_POLL_MS = 10_000;
@@ -16,6 +18,7 @@ interface OrderItem {
   unit_price: number;
   subtotal: number;
   vat_rate: number | null;
+  products: { name_en: string | null; name_ar: string | null } | null;
 }
 
 interface Order {
@@ -38,6 +41,8 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { startReorder, busyOrder, ui: reorderUi } = useReorder();
+  const { t, pick } = useLanguage();
+  const money = (n: number) => t("common.money", { amount: formatMoney(n) });
 
   useEffect(() => {
     async function load() {
@@ -46,13 +51,13 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
         .select(`
           id, status, total, vat_amount, total_incl_vat, notes, created_at, payment_method, credit_status,
           customers ( name, business_name, phone, address ),
-          order_items ( product_name, quantity, unit_price, subtotal, vat_rate )
+          order_items ( product_name, quantity, unit_price, subtotal, vat_rate, products ( name_en, name_ar ) )
         `)
         .eq("id", id)
         .single();
 
       if (err || !data) {
-        setError("Order not found.");
+        setError("not_found");
       } else {
         setOrder(data as unknown as Order);
       }
@@ -83,7 +88,7 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-gray-400">
           <div className="w-8 h-8 border-2 border-[#1B4D2E] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm">Loading your order…</p>
+          <p className="text-sm">{t("order.loading")}</p>
         </div>
       </div>
     );
@@ -93,9 +98,9 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 text-sm mb-4">{error ?? "Order not found."}</p>
+          <p className="text-gray-500 text-sm mb-4">{t("order.notFound")}</p>
           <Link href="/products" className="text-sm text-[#1B4D2E] font-medium hover:underline">
-            Back to Products
+            {t("product.back")}
           </Link>
         </div>
       </div>
@@ -111,24 +116,23 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
             <CheckCircle size={36} className="text-[#1B4D2E]" />
           </div>
 
-          <h1 className="text-2xl font-bold text-[#111111] mb-1">Order Received!</h1>
-          <p className="text-gray-400 text-sm mb-4" dir="rtl">تم استلام طلبك</p>
+          <h1 className="text-2xl font-bold text-[#111111] mb-4">{t("order.received")}</h1>
 
           <div className="bg-[#F7F7F5] rounded-xl px-5 py-3 inline-block mb-5">
-            <p className="text-xs text-gray-400 mb-0.5">Order Reference</p>
-            <p className="text-xl font-bold text-[#1B4D2E] font-mono">#{shortId}</p>
+            <p className="text-xs text-gray-400 mb-0.5">{t("order.reference")}</p>
+            <p className="text-xl font-bold text-[#1B4D2E] font-mono" dir="ltr">#{shortId}</p>
           </div>
 
           {order.customers?.business_name && (
             <p className="text-sm text-gray-500 mb-4">
-              For · <span dir="rtl">باسم</span>{" "}
+              {t("order.for")}{" "}
               <span className="font-semibold text-[#111111]" dir="auto">{order.customers.business_name}</span>
             </p>
           )}
 
           {order.payment_method === "credit" && (
             <div className="mb-5">
-              <p className="text-xs text-gray-400 mb-1.5">Payment: {CREDIT_PAYMENT_LABEL}</p>
+              <p className="text-xs text-gray-400 mb-1.5">{t("order.payment", { method: t("checkout.credit") })}</p>
               <CreditStatusPill status={order.credit_status} />
               <CreditStatusNote status={order.credit_status} />
             </div>
@@ -141,19 +145,13 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
             if (credit && (creditStatus === "checking" || creditStatus === "held")) {
               return (
                 <>
-                  <p className="text-gray-600 text-sm leading-relaxed mb-1">We&apos;ll email you as soon as your order is confirmed.</p>
-                  <p className="text-gray-400 text-sm leading-relaxed" dir="rtl">هنبعتلك إيميل أول ما الطلب يتأكد.</p>
+                  <p className="text-gray-600 text-sm leading-relaxed">{t("order.emailOnConfirm")}</p>
                 </>
               );
             }
             return (
               <>
-                <p className="text-gray-600 text-sm leading-relaxed mb-1">
-                  A confirmation email is on its way to you. Our team will contact you within 2 hours to confirm delivery.
-                </p>
-                <p className="text-gray-400 text-sm leading-relaxed" dir="rtl">
-                  تم استلام طلبك. سيتواصل معك فريقنا خلال ساعتين لتأكيد التوصيل.
-                </p>
+                <p className="text-gray-600 text-sm leading-relaxed">{t("order.confirmationOnWay")}</p>
               </>
             );
           })()}
@@ -162,35 +160,35 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
         {/* Order items */}
         <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-4">
           <h2 className="text-sm font-bold text-[#111111] uppercase tracking-wider mb-4 flex items-center gap-2">
-            <Package size={15} className="text-[#1B4D2E]" /> Order Items
+            <Package size={15} className="text-[#1B4D2E]" /> {t("order.items")}
           </h2>
           <div className="space-y-2.5 mb-4">
             {order.order_items.map((item, i) => (
               <div key={i} className="flex justify-between items-start text-sm">
-                <div className="flex-1 mr-4">
-                  <p className="font-medium text-[#111111] leading-snug">{item.product_name}</p>
+                <div className="flex-1 me-4">
+                  <p className="font-medium text-[#111111] leading-snug">{pick(item.products?.name_en || item.product_name, item.products?.name_ar)}</p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {item.quantity} × EGP {item.unit_price.toFixed(2)}
+                    {item.quantity} × {money(item.unit_price)}
                   </p>
                 </div>
-                <p className="font-semibold text-[#111111] flex-shrink-0">EGP {item.subtotal.toFixed(2)}</p>
+                <p className="font-semibold text-[#111111] flex-shrink-0">{money(item.subtotal)}</p>
               </div>
             ))}
           </div>
           <div className="border-t border-gray-200 pt-3 space-y-2 text-sm">
             <div className="flex justify-between text-gray-500">
-              <span>Subtotal (excl. VAT)</span>
-              <span className="font-semibold text-[#111111]">EGP {order.total.toFixed(2)}</span>
+              <span>{t("cart.subtotal")}</span>
+              <span className="font-semibold text-[#111111]">{money(order.total)}</span>
             </div>
             {order.vat_amount != null && (
               <div className="flex justify-between text-gray-500">
-                <span>VAT</span>
-                <span className="font-semibold text-[#111111]">EGP {order.vat_amount.toFixed(2)}</span>
+                <span>{t("cart.vat")}</span>
+                <span className="font-semibold text-[#111111]">{money(order.vat_amount)}</span>
               </div>
             )}
             <div className="flex justify-between font-bold pt-1 border-t border-gray-200">
-              <span>Total (incl. VAT)</span>
-              <span className="text-[#1B4D2E]">EGP {(order.total_incl_vat ?? order.total).toFixed(2)}</span>
+              <span>{t("cart.total")}</span>
+              <span className="text-[#1B4D2E]">{money(order.total_incl_vat ?? order.total)}</span>
             </div>
           </div>
           {(() => {
@@ -201,7 +199,7 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
                 : order.notes;
             return notes ? (
               <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-100">
-                <span className="font-medium">Notes:</span> {notes}
+                <span className="font-medium">{t("common.notes")}:</span> {notes}
               </p>
             ) : null;
           })()}
@@ -210,10 +208,10 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
         {/* Customer info */}
         {order.customers && (
           <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-4">
-            <h2 className="text-sm font-bold text-[#111111] uppercase tracking-wider mb-3">Delivery To</h2>
+            <h2 className="text-sm font-bold text-[#111111] uppercase tracking-wider mb-3">{t("order.deliveryTo")}</h2>
             <p className="text-sm font-semibold text-[#111111]">{order.customers.business_name}</p>
             <p className="text-sm text-gray-500">{order.customers.name}</p>
-            <p className="text-sm text-gray-500">{order.customers.phone}</p>
+            <p className="text-sm text-gray-500" dir="ltr">{order.customers.phone}</p>
             <p className="text-sm text-gray-500">{order.customers.address}</p>
           </div>
         )}
@@ -227,13 +225,13 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
             className="flex-1 flex items-center justify-center gap-2 bg-[#25D366] text-white font-semibold py-3 rounded-xl hover:bg-[#1ebe5d] transition-colors text-sm"
           >
             <MessageCircle size={18} />
-            Follow up on WhatsApp
+            {t("order.whatsapp")}
           </a>
           <Link
             href="/products"
             className="flex-1 flex items-center justify-center gap-2 border border-gray-200 text-gray-700 font-semibold py-3 rounded-xl hover:border-[#1B4D2E] hover:text-[#1B4D2E] transition-colors text-sm"
           >
-            Continue Shopping <ArrowRight size={16} />
+            {t("common.continueShopping")} <ArrowRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
         {order.status !== "cancelled" && (
