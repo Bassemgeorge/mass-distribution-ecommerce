@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Target, Eye, TrendingUp, Users, Truck, BarChart2, Zap } from "lucide-react";
-import { CSSProperties } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
 
 // ── Animated counter hook ─────────────────────────────────────────────────────
 function useCountUp(target: number, duration = 2000, start = false) {
@@ -53,8 +54,8 @@ const BRAND_PARTNERS = [
 ];
 
 // ── Stat counter card ─────────────────────────────────────────────────────────
-function StatCard({ value, suffix = "", label, labelAr, started }: {
-  value: number; suffix?: string; label: string; labelAr: string; started: boolean;
+function StatCard({ value, suffix = "", label, started }: {
+  value: number; suffix?: string; label: string; started: boolean;
 }) {
   const count = useCountUp(value, 2000, started);
   return (
@@ -64,7 +65,6 @@ function StatCard({ value, suffix = "", label, labelAr, started }: {
         {count}{suffix}
       </p>
       <p className="text-green-400 text-xs font-bold uppercase tracking-widest">{label}</p>
-      <p className="text-white/40 text-xs" dir="rtl">{labelAr}</p>
     </div>
   );
 }
@@ -105,7 +105,15 @@ function TiltCard({
 }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
+const STEPS: { title: MessageKey; desc: MessageKey }[] = [
+  { title: "about.step1", desc: "about.step1Desc" },
+  { title: "about.step2", desc: "about.step2Desc" },
+  { title: "about.step3", desc: "about.step3Desc" },
+  { title: "about.step4", desc: "about.step4Desc" },
+];
+
 export default function AboutPage() {
+  const { t } = useLanguage();
 
   const { ref: statsRef, inView: statsInView } = useInView(0.3);
   const [activeStep, setActiveStep] = useState(0);
@@ -184,19 +192,15 @@ export default function AboutPage() {
 
         <div className="relative max-w-4xl mx-auto px-4 text-center">
           <span className="inline-block text-green-300 text-xs font-bold uppercase tracking-widest mb-6 border border-green-400/40 px-4 py-1.5 rounded-full backdrop-blur-sm bg-green-900/20">
-            Your Commercial Enablers · شركاء نجاحك التجاري
+            {t("about.kicker")}
           </span>
           <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tight mb-6 leading-none">
-            <span className="shimmer-text">Company</span>
+            <span className="shimmer-text">{t("about.title1")}</span>
             <br />
-            <span className="text-white">Profile</span>
+            <span className="text-white">{t("about.title2")}</span>
           </h1>
           <p className="text-gray-300 text-lg leading-relaxed max-w-2xl mx-auto">
-            Founded in 2017, Mass Distribution operates within the HORECA sector,
-            enabling brands to access and thrive in Egypt&apos;s hospitality landscape.
-          </p>
-          <p className="text-gray-500 text-sm mt-3" dir="rtl">
-            تأسست عام 2017، تعمل ماس للتوزيع في قطاع الضيافة لتمكين العلامات التجارية من النمو في مصر
+            {t("about.intro")}
           </p>
           {/* scroll hint */}
           <div className="mt-12 flex justify-center">
@@ -210,10 +214,10 @@ export default function AboutPage() {
       {/* ── ANIMATED STATS ───────────────────────────────────────────────── */}
       <section ref={statsRef} className="bg-[#1B4D2E] py-16">
         <div className="max-w-5xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCard value={2017} suffix=""  label="Founded"    labelAr="تأسست"           started={statsInView} />
-          <StatCard value={800}  suffix="+" label="Customers"  labelAr="عميل"             started={statsInView} />
-          <StatCard value={4000} suffix="+" label="Touchpoints" labelAr="نقطة تواصل"     started={statsInView} />
-          <StatCard value={35}   suffix="+" label="Trucks"     labelAr="شاحنة"            started={statsInView} />
+          <StatCard value={2017} suffix=""  label={t("about.stat.founded")}     started={statsInView} />
+          <StatCard value={800}  suffix="+" label={t("about.stat.customers")}   started={statsInView} />
+          <StatCard value={4000} suffix="+" label={t("about.stat.touchpoints")} started={statsInView} />
+          <StatCard value={35}   suffix="+" label={t("about.stat.trucks")}      started={statsInView} />
         </div>
       </section>
 
@@ -228,14 +232,9 @@ export default function AboutPage() {
             <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-5 relative pulse-ring">
               <Eye size={22} className="text-white relative z-10" />
             </div>
-            <h2 className="text-2xl font-black uppercase tracking-tight mb-1">Our Vision</h2>
-            <p className="text-green-400 text-xs font-bold uppercase tracking-widest mb-4">رؤيتنا</p>
+            <h2 className="text-2xl font-black uppercase tracking-tight mb-4">{t("about.vision")}</h2>
             <p className="text-gray-300 leading-relaxed">
-              To <strong className="text-white">elevate and modernize</strong>{" "}Egypt&apos;s HORECA ecosystem
-              by fostering strong connections between brands and operators for sustainable growth.
-            </p>
-            <p className="text-gray-500 text-sm mt-3 leading-relaxed" dir="rtl">
-              الارتقاء بمنظومة الضيافة في مصر وتحديثها من خلال تعزيز الروابط بين العلامات التجارية والمشغلين.
+              {t("about.visionA")} <strong className="text-white">{t("about.visionStrong")}</strong> {t("about.visionB")}
             </p>
           </TiltCard>
 
@@ -243,14 +242,9 @@ export default function AboutPage() {
             <div className="w-12 h-12 bg-[#1B4D2E] rounded-xl flex items-center justify-center mb-5">
               <Target size={22} className="text-white" />
             </div>
-            <h2 className="text-2xl font-black uppercase tracking-tight mb-1">Our Mission</h2>
-            <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-4">مهمتنا</p>
+            <h2 className="text-2xl font-black uppercase tracking-tight mb-4">{t("about.mission")}</h2>
             <p className="text-gray-700 leading-relaxed">
-              To <strong className="text-black">empower brands</strong> with strategic market access,
-              delivering value and innovation through exceptional execution capabilities.
-            </p>
-            <p className="text-gray-500 text-sm mt-3 leading-relaxed" dir="rtl">
-              تمكين العلامات التجارية من الوصول الاستراتيجي للسوق وتقديم القيمة والابتكار.
+              {t("about.missionA")} <strong className="text-black">{t("about.missionStrong")}</strong> {t("about.missionB")}
             </p>
           </TiltCard>
         </div>
@@ -259,12 +253,11 @@ export default function AboutPage() {
       {/* ── INTERACTIVE FOUR-STEP TIMELINE ───────────────────────────────── */}
       <section className="bg-[#0d2b1a] py-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black uppercase tracking-tight text-center text-white mb-1">Our Four-Step Approach</h2>
-          <p className="text-green-400/60 text-sm text-center mb-14" dir="rtl">نهجنا في أربع خطوات</p>
+          <h2 className="text-3xl font-black uppercase tracking-tight text-center text-white mb-14">{t("about.approach")}</h2>
 
           {/* step selector */}
           <div className="flex gap-3 mb-10 justify-center flex-wrap">
-            {["01 Understand", "02 Design", "03 Execute", "04 Optimize"].map((s, i) => (
+            {STEPS.map((s, i) => (
               <button
                 key={i}
                 onClick={() => setActiveStep(i)}
@@ -274,7 +267,7 @@ export default function AboutPage() {
                     : "border border-white/20 text-white/50 hover:border-green-400/50 hover:text-white"
                 }`}
               >
-                {s}
+                <span dir="ltr">0{i + 1}</span> {t(s.title)}
               </button>
             ))}
           </div>
@@ -283,28 +276,20 @@ export default function AboutPage() {
           <div className="relative border border-green-400/20 rounded-2xl p-8 bg-white/5 backdrop-blur-sm overflow-hidden"
             style={{ minHeight: 180 }}>
             {/* progress bar */}
-            <div className="absolute top-0 left-0 h-1 bg-green-400/20 w-full">
+            <div className="absolute top-0 start-0 h-1 bg-green-400/20 w-full">
               <div key={activeStep} className="h-full bg-green-400 step-bar" style={{ width: "100%" }} />
             </div>
 
-            {[
-              { titleAr: "فهم",   desc: "In-depth market analysis to identify customer needs and preferences. We study the HORECA landscape deeply before recommending any strategy." },
-              { titleAr: "تصميم", desc: "Tailored strategies that align with brand objectives to maximize market impact. Every plan is custom-built for the Egyptian hospitality sector." },
-              { titleAr: "تنفيذ", desc: "On-ground activation ensuring seamless distribution and brand visibility. Our 17-person field team brings every strategy to life." },
-              { titleAr: "تحسين", desc: "Continuous feedback loops to enhance performance. We measure, learn, and optimize every quarter to drive compounding results." },
-            ].map((item, i) => (
+            {STEPS.map((item, i) => (
               activeStep === i && (
                 <div key={i} className="fade-up">
                   <div className="flex items-center gap-4 mb-4">
                     <span className="text-6xl font-black text-green-400/20 leading-none">0{i + 1}</span>
                     <div>
-                      <h3 className="text-2xl font-black text-white uppercase">
-                        {["Understand", "Design", "Execute", "Optimize"][i]}
-                      </h3>
-                      <p className="text-green-400 text-xs font-bold uppercase tracking-widest" dir="rtl">{item.titleAr}</p>
+                      <h3 className="text-2xl font-black text-white uppercase">{t(item.title)}</h3>
                     </div>
                   </div>
-                  <p className="text-gray-300 leading-relaxed text-base">{item.desc}</p>
+                  <p className="text-gray-300 leading-relaxed text-base">{t(item.desc)}</p>
                 </div>
               )
             ))}
@@ -318,15 +303,14 @@ export default function AboutPage() {
         className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20"
         style={{ opacity: fade2 ? 1 : 0, transform: fade2 ? "none" : "translateY(40px)", transition: "all 0.8s ease 0.1s" }}
       >
-        <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-1">Core Services</h2>
-        <p className="text-gray-400 text-sm text-center mb-12" dir="rtl">خدماتنا الأساسية</p>
+        <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-12">{t("about.services")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            { icon: Truck,      title: "Distribution Excellence",  titleAr: "التميز في التوزيع",     desc: "Reliable supply chain solutions ensuring seamless delivery across Egypt's HORECA sector." },
-            { icon: BarChart2,  title: "Market Access Consulting", titleAr: "استشارات الوصول للسوق", desc: "Growth strategy development to help brands penetrate and expand in the Egyptian market." },
-            { icon: TrendingUp, title: "Category Development",     titleAr: "تطوير الفئات",           desc: "Targeted initiatives for product growth, building category presence with operators." },
-            { icon: Target,     title: "Commercial Strategy",      titleAr: "الاستراتيجية التجارية",  desc: "Aligning brand goals with market reality through data-driven commercial planning." },
-          ].map(({ icon: Icon, title, titleAr, desc }, i) => (
+          {([
+            { icon: Truck,      title: "about.svc1", desc: "about.svc1Desc" },
+            { icon: BarChart2,  title: "about.svc2", desc: "about.svc2Desc" },
+            { icon: TrendingUp, title: "about.svc3", desc: "about.svc3Desc" },
+            { icon: Target,     title: "about.svc4", desc: "about.svc4Desc" },
+          ] as const).map(({ icon: Icon, title, desc }, i) => (
             <div
               key={title}
               className="group bg-white border border-gray-100 rounded-2xl p-6 hover:border-[#1B4D2E] hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 cursor-default"
@@ -335,9 +319,8 @@ export default function AboutPage() {
               <div className="w-11 h-11 bg-[#1B4D2E] rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                 <Icon size={20} className="text-white" />
               </div>
-              <h3 className="font-black text-sm uppercase tracking-wide mb-0.5">{title}</h3>
-              <p className="text-xs text-gray-400 mb-3" dir="rtl">{titleAr}</p>
-              <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+              <h3 className="font-black text-sm uppercase tracking-wide mb-3">{t(title)}</h3>
+              <p className="text-gray-500 text-sm leading-relaxed">{t(desc)}</p>
             </div>
           ))}
         </div>
@@ -347,17 +330,16 @@ export default function AboutPage() {
       <section className="relative bg-[#0d2b1a] text-white py-20 overflow-hidden">
         <div className="absolute inset-0 opacity-10"
           style={{ backgroundImage: "linear-gradient(#4ade8022 1px, transparent 1px), linear-gradient(90deg, #4ade8022 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
-        <div className="absolute top-0 right-0 w-96 h-96 bg-green-500/10 rounded-full blur-3xl" />
+        <div className="absolute top-0 end-0 w-96 h-96 bg-green-500/10 rounded-full blur-3xl" />
 
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-1">Operational Strength</h2>
-          <p className="text-green-400/60 text-sm text-center mb-12" dir="rtl">قوتنا التشغيلية</p>
+          <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-12">{t("about.ops")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {[
-              { icon: Users, value: "17", suffix: "-Person", label: "Sales Organization", labelAr: "فريق المبيعات",  desc: "Field, tele sales, and customer service teams working across Egypt." },
-              { icon: Truck, value: "6",  suffix: " Owned",  label: "Trucks",             labelAr: "شاحنات مملوكة", desc: "Supported by a central warehouse for fast, reliable dispatch." },
-              { icon: Zap,   value: "35", suffix: "+",       label: "Contractor Trucks",  labelAr: "شاحنات مقاولين", desc: "Extensive logistics network ensuring full HORECA coverage nationwide." },
-            ].map(({ icon: Icon, value, suffix, label, labelAr, desc }) => (
+            {([
+              { icon: Users, value: "17", suffix: t("about.ops1Suffix"), label: "about.ops1", desc: "about.ops1Desc" },
+              { icon: Truck, value: "6",  suffix: t("about.ops2Suffix"), label: "about.ops2", desc: "about.ops2Desc" },
+              { icon: Zap,   value: "35", suffix: "+",                   label: "about.ops3", desc: "about.ops3Desc" },
+            ] as const).map(({ icon: Icon, value, suffix, label, desc }) => (
               <TiltCard
                 key={label}
                 className="rounded-2xl p-6 cursor-default"
@@ -373,9 +355,8 @@ export default function AboutPage() {
                 <p className="font-black text-green-400 leading-none" style={{ fontSize: 44 }}>
                   {value}<span className="text-2xl">{suffix}</span>
                 </p>
-                <p className="font-black text-sm uppercase tracking-wide mt-2 text-white">{label}</p>
-                <p className="text-green-400/50 text-xs mb-3" dir="rtl">{labelAr}</p>
-                <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
+                <p className="font-black text-sm uppercase tracking-wide mt-2 mb-3 text-white">{t(label)}</p>
+                <p className="text-gray-400 text-sm leading-relaxed">{t(desc)}</p>
               </TiltCard>
             ))}
           </div>
@@ -385,10 +366,9 @@ export default function AboutPage() {
       {/* ── BRAND PARTNERS — scrolling ────────────────────────────────────── */}
       <section className="border-t border-b border-gray-100 py-10" style={{ background: "#F8F8F6" }}>
         <div className="max-w-7xl mx-auto px-4 mb-7 text-center">
-          <h2 className="text-2xl font-black uppercase tracking-tight text-[#111111]">Our Brand Partners</h2>
-          <p className="text-gray-400 text-sm mt-1" dir="rtl">شركاؤنا من العلامات التجارية</p>
+          <h2 className="text-2xl font-black uppercase tracking-tight text-[#111111]">{t("about.partners")}</h2>
         </div>
-        <div className="overflow-hidden">
+        <div className="overflow-hidden" dir="ltr">
           <div className="flex gap-4 w-max brand-scroll-track px-4">
             {[...BRAND_PARTNERS, ...BRAND_PARTNERS].map((b, i) => (
               <div key={i} className="flex items-center justify-center rounded-xl bg-white border border-gray-200 hover:border-[#1B4D2E] hover:shadow-md hover:scale-105 transition-all shrink-0 px-4" style={{ width: 180, height: 80 }}>
@@ -407,17 +387,16 @@ export default function AboutPage() {
         style={{ opacity: fade3 ? 1 : 0, transform: fade3 ? "none" : "translateY(40px)", transition: "all 0.8s ease" }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-1">Competitive Advantages</h2>
-          <p className="text-gray-400 text-sm text-center mb-12" dir="rtl">مزايانا التنافسية</p>
+          <h2 className="text-3xl font-black uppercase tracking-tight text-center mb-12">{t("about.advantages")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[
-              { title: "Market Building",      titleAr: "بناء الأسواق",         desc: "We create sustainable markets that ensure long-term growth, beyond mere sales transactions." },
-              { title: "Strategic Mindset",    titleAr: "العقلية الاستراتيجية", desc: "Decisions driven by data and insights, ensuring we adapt to market needs effectively." },
-              { title: "Portfolio Strength",   titleAr: "قوة المحفظة",          desc: "A diverse range of products enabling cross-category opportunities and enhanced market presence." },
-              { title: "Collaborative Growth", titleAr: "النمو التشاركي",       desc: "Continuous feedback loops between operators and manufacturers, driving shared success." },
-              { title: "Fast Access",          titleAr: "وصول سريع",            desc: "Deep relationships provide brands with rapid access to Egypt's hospitality ecosystem." },
-              { title: "Future Focus",         titleAr: "التركيز على المستقبل", desc: "Expanding capabilities and investing in market intelligence to drive long-term value." },
-            ].map(({ title, titleAr, desc }, i) => (
+            {([
+              { title: "about.adv1", desc: "about.adv1Desc" },
+              { title: "about.adv2", desc: "about.adv2Desc" },
+              { title: "about.adv3", desc: "about.adv3Desc" },
+              { title: "about.adv4", desc: "about.adv4Desc" },
+              { title: "about.adv5", desc: "about.adv5Desc" },
+              { title: "about.adv6", desc: "about.adv6Desc" },
+            ] as const).map(({ title, desc }, i) => (
               <div
                 key={title}
                 className="group bg-white border border-gray-100 rounded-2xl p-6 hover:border-[#1B4D2E] hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
@@ -426,9 +405,8 @@ export default function AboutPage() {
                 <div className="flex items-start gap-3">
                   <div className="w-2 h-2 rounded-full bg-[#1B4D2E] mt-2 shrink-0 group-hover:scale-150 transition-transform duration-300" />
                   <div>
-                    <h3 className="font-black text-sm uppercase tracking-wide mb-0.5">{title}</h3>
-                    <p className="text-xs text-gray-400 mb-2" dir="rtl">{titleAr}</p>
-                    <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                    <h3 className="font-black text-sm uppercase tracking-wide mb-2">{t(title)}</h3>
+                    <p className="text-gray-500 text-sm leading-relaxed">{t(desc)}</p>
                   </div>
                 </div>
               </div>
@@ -445,18 +423,17 @@ export default function AboutPage() {
 
         <div className="relative max-w-3xl mx-auto px-4 text-center">
           <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-3 leading-none">
-            Let&apos;s Connect
+            {t("about.cta1")}
             <br />
-            <span className="shimmer-text">for Growth!</span>
+            <span className="shimmer-text">{t("about.cta2")}</span>
           </h2>
-          <p className="text-gray-500 text-sm mb-3" dir="rtl">لنتواصل من أجل النمو</p>
-          <p className="text-gray-400 mb-10">800+ clients trust Mass Distribution across Cairo &amp; Giza.</p>
+          <p className="text-gray-400 mb-10">{t("about.ctaSub")}</p>
           <Link
             href="/contact"
             className="group inline-flex items-center gap-3 bg-green-400 text-[#0d2b1a] font-black uppercase tracking-wide px-10 py-4 rounded-xl hover:bg-white transition-colors text-base shadow-xl shadow-green-400/20"
           >
-            Contact Us
-            <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+            {t("about.ctaBtn")}
+            <ArrowRight size={20} className="rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
           </Link>
         </div>
       </section>

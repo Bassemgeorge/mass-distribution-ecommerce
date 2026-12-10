@@ -5,34 +5,38 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
 import { supabase } from "@/lib/supabase";
 import { looksLikePhone } from "@/lib/identity";
 import { track } from "@/lib/track";
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from "lucide-react";
 
-const PHONE_ERROR = "Wrong mobile number or password / رقم الموبايل أو كلمة السر غير صحيحة";
+// Error codes returned by /api/auth/phone-login
+const PHONE_ERRORS: Record<string, MessageKey> = {
+  invalid: "auth.err.wrongPhone",
+  rate_limited: "auth.err.tooMany",
+  unavailable: "auth.err.unavailable",
+};
 
 export default function LoginPage() {
   const { signIn, user, loading } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
 
   const [email,    setEmail]    = useState("");
   const [password, setPassword] = useState("");
   const [showPw,   setShowPw]   = useState(false);
   const [submitting, setSub]    = useState(false);
-  const [error,    setError]    = useState<string | null>(null);
+  const [error,    setError]    = useState<MessageKey | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
 
   // Coming back from the reset-password page
-  const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<MessageKey | null>(null);
   useEffect(() => {
     const reset = new URLSearchParams(window.location.search).get("reset");
     if (!reset) return;
-    setResetNotice(
-      reset === "phone"
-        ? "Password saved. Please sign in with your mobile number. / تم حفظ كلمة السر، سجل دخول برقم موبايلك."
-        : "Password saved. Please sign in. / تم حفظ كلمة السر، سجل دخول."
-    );
+    setResetNotice(reset === "phone" ? "auth.resetPhone" : "auth.resetEmail");
   }, []);
 
   // Where to go after signing in: a same-site path from ?next=, else the dashboard
@@ -49,10 +53,10 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const identifier = email.trim();
-    if (!identifier || !password) { setError("Please enter your email or mobile number and password."); return; }
+    if (!identifier || !password) { setError("auth.err.required"); return; }
 
     if (!identifier.includes("@") && !looksLikePhone(identifier)) {
-      setError("Please enter a valid email or mobile number. / برجاء إدخال إيميل أو رقم موبايل صحيح.");
+      setError("auth.err.identifier");
       return;
     }
 
@@ -63,11 +67,11 @@ export default function LoginPage() {
       const { error: err } = await signIn(identifier, password);
       if (err && /not confirmed/i.test(err)) {
         setUnconfirmed(true);
-        setError("Your email isn't confirmed yet. / إيميلك لسه متأكدش.");
+        setError("auth.err.unconfirmed");
         setSub(false);
       } else if (err) {
         setUnconfirmed(false);
-        setError(err.includes("Invalid") ? "Incorrect email or password." : err);
+        setError(err.includes("Invalid") ? "auth.err.wrongEmail" : "common.error");
         setSub(false);
       } else {
         track("login");
@@ -85,7 +89,7 @@ export default function LoginPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.access_token) {
-        setError(data.error ?? PHONE_ERROR);
+        setError(PHONE_ERRORS[data.code] ?? "auth.err.wrongPhone");
         setSub(false);
         return;
       }
@@ -94,14 +98,14 @@ export default function LoginPage() {
         refresh_token: data.refresh_token,
       });
       if (sessionError) {
-        setError(PHONE_ERROR);
+        setError("auth.err.wrongPhone");
         setSub(false);
         return;
       }
       track("login");
       router.push(nextPath);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("common.error");
       setSub(false);
     }
   }
@@ -121,18 +125,17 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-200 p-8">
-          <h1 className="text-xl font-bold text-[#111111] mb-1">Sign In</h1>
-          <p className="text-gray-400 text-sm mb-6" dir="rtl">تسجيل الدخول</p>
+          <h1 className="text-xl font-bold text-[#111111] mb-6">{t("auth.signIn")}</h1>
 
           {resetNotice && !error && (
             <div className="flex items-start gap-2 bg-[#177A41]/10 border border-[#177A41]/30 text-[#177A41] text-sm rounded-lg px-3 py-2.5 mb-5">
-              <CheckCircle size={15} className="flex-shrink-0 mt-0.5" /> {resetNotice}
+              <CheckCircle size={15} className="flex-shrink-0 mt-0.5" /> {t(resetNotice)}
             </div>
           )}
 
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5 mb-5">
-              <AlertCircle size={15} className="flex-shrink-0" /> {error}
+              <AlertCircle size={15} className="flex-shrink-0" /> {t(error)}
             </div>
           )}
           {unconfirmed && (
@@ -140,49 +143,44 @@ export default function LoginPage() {
               href={`/account/verify?email=${encodeURIComponent(email.trim())}`}
               className="mb-5 flex w-full items-center justify-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm"
             >
-              Confirm with code / أكد بالكود
+              {t("auth.confirmWithCode")}
             </Link>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">
-                Email or mobile number · <span dir="rtl">الإيميل أو رقم الموبايل</span>
-              </label>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">{t("auth.identifier")}</label>
               <input
                 type="text" inputMode={phoneInput ? "tel" : "email"} value={email} onChange={(e) => setEmail(e.target.value)}
                 className={inp} placeholder="ahmed@restaurant.eg / 010xxxxxxxx" autoComplete="username"
-                autoCapitalize="none" spellCheck={false}
+                autoCapitalize="none" spellCheck={false} dir="ltr"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">Password</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">{t("auth.password")}</label>
               <div className="relative">
                 <input
                   type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
-                  className={`${inp} pr-10`} placeholder="••••••••" autoComplete="current-password"
+                  className={`${inp} pe-10`} placeholder="••••••••" autoComplete="current-password"
                 />
-                <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <button type="button" onClick={() => setShowPw(!showPw)} aria-label={t("auth.showPassword")} className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
             </div>
 
             {phoneInput ? (
-              <div className="text-xs text-gray-500 bg-[#F7F7F5] rounded-lg px-3 py-2.5 leading-relaxed">
-                <p>
-                  Forgot your password? Contact us on{" "}
-                  <a href="https://wa.me/201288895916" target="_blank" rel="noopener noreferrer" className="text-[#1B4D2E] font-semibold hover:underline">
-                    WhatsApp <span dir="ltr">+20 128 889 5916</span>
-                  </a>{" "}
-                  and we&apos;ll send you a new link.
-                </p>
-                <p dir="rtl" className="mt-1">نسيت كلمة السر؟ كلمنا واتساب وهنبعتلك لينك جديد.</p>
-              </div>
+              <p className="text-xs text-gray-500 bg-[#F7F7F5] rounded-lg px-3 py-2.5 leading-relaxed">
+                {t("auth.phoneForgotA")}{" "}
+                <a href="https://wa.me/201288895916" target="_blank" rel="noopener noreferrer" className="text-[#1B4D2E] font-semibold hover:underline">
+                  {t("auth.whatsapp")} <span dir="ltr">+20 128 889 5916</span>
+                </a>{" "}
+                {t("auth.phoneForgotB")}
+              </p>
             ) : (
               <div className="flex justify-end">
                 <Link href="/account/forgot-password" className="text-xs text-[#1B4D2E] hover:underline">
-                  Forgot password?
+                  {t("auth.forgot")}
                 </Link>
               </div>
             )}
@@ -191,18 +189,20 @@ export default function LoginPage() {
               type="submit" disabled={submitting}
               className="w-full bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              {submitting ? <><Loader2 size={15} className="animate-spin" /> Signing in…</> : "Sign In"}
+              {submitting ? <><Loader2 size={15} className="animate-spin" /> {t("auth.signingIn")}</> : t("auth.signIn")}
             </button>
           </form>
 
           <p className="text-center text-xs text-gray-400 mt-6">
-            Don&apos;t have an account?{" "}
-            <Link href="/account/register" className="text-[#1B4D2E] font-medium hover:underline">Register</Link>
+            {t("auth.noAccount")}{" "}
+            <Link href="/account/register" className="text-[#1B4D2E] font-medium hover:underline">{t("auth.register")}</Link>
           </p>
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          <Link href="/" className="hover:text-[#1B4D2E] transition-colors">← Back to store</Link>
+          <Link href="/" className="hover:text-[#1B4D2E] transition-colors">
+            <span className="inline-block rtl:rotate-180">←</span> {t("auth.backToStore")}
+          </Link>
         </p>
       </div>
     </div>

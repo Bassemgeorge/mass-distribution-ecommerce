@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { resetPasswordForEmail, verifyRecoveryCode } from "@/lib/auth";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
 import { AlertCircle, CheckCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 
 const RESEND_SECONDS = 60;
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -19,8 +22,8 @@ export default function ForgotPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [submitting, setSub] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
   function startCooldown() {
@@ -35,13 +38,13 @@ export default function ForgotPasswordPage() {
 
   async function sendCode() {
     const em = email.trim();
-    if (!em) { setError("Please enter your email address. / اكتب الإيميل."); return false; }
+    if (!em) { setError("auth.err.enterEmail"); return false; }
     setError(null);
     setSub(true);
     const { error: err } = await resetPasswordForEmail(em);
     setSub(false);
     if (err) {
-      setError("Couldn't send the code, try again in a minute. / مقدرناش نبعت الكود، جرب كمان دقيقة.");
+      setError("auth.err.sendFailed");
       return false;
     }
     startCooldown();
@@ -56,16 +59,16 @@ export default function ForgotPasswordPage() {
   async function handleResend() {
     if (await sendCode()) {
       setCode("");
-      setNotice("A new code was sent. Use the newest one. / بعتنالك كود جديد، استخدم آخر كود.");
+      setNotice("auth.newCodeSent");
     }
   }
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
     const tok = code.replace(/\D/g, "");
-    if (tok.length < 6) { setError("Enter the code from the email. / اكتب الكود اللي في الإيميل."); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters. / كلمة السر لازم تكون ٦ حروف على الأقل."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match. / كلمتين السر مش متطابقين."); return; }
+    if (tok.length < 6) { setError("auth.err.enterCode"); return; }
+    if (password.length < 6) { setError("auth.err.pwShort"); return; }
+    if (password !== confirmPassword) { setError("auth.err.pwMismatch"); return; }
     setError(null);
     setNotice(null);
     setSub(true);
@@ -77,13 +80,13 @@ export default function ForgotPasswordPage() {
     const { session, error: err } = await verifyRecoveryCode(email.trim(), tok);
     if (err || !session) {
       setSub(false);
-      setError("Code invalid or expired — tap Resend. / الكود غلط أو انتهى — دوس إعادة الإرسال.");
+      setError("auth.err.codeInvalid");
       return;
     }
     const { error: upErr } = await supabase.auth.updateUser({ password });
     if (upErr) {
       setSub(false);
-      setError("Couldn't save the password. Please try again. / مقدرناش نحفظ كلمة السر، جرب تاني.");
+      setError("auth.err.saveFailed");
       return;
     }
     await supabase.auth.signOut({ scope: "local" });
@@ -92,6 +95,7 @@ export default function ForgotPasswordPage() {
 
   const inp = "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1B4D2E] transition-colors bg-white";
   const btn = "w-full bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60";
+  const lbl = "block text-xs font-medium text-gray-500 mb-1.5";
 
   return (
     <div className="min-h-screen bg-[#F7F7F5] flex items-center justify-center px-4 py-12">
@@ -103,39 +107,37 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-200 p-8">
-          <h1 className="text-xl font-bold text-[#111111] mb-1">Forgot Password</h1>
-          <p className="text-gray-400 text-sm mb-5" dir="rtl">نسيت كلمة المرور</p>
+          <h1 className="text-xl font-bold text-[#111111] mb-5">{t("auth.forgotTitle")}</h1>
 
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5 mb-5">
-              <AlertCircle size={15} className="flex-shrink-0" /> {error}
+              <AlertCircle size={15} className="flex-shrink-0" /> {t(error)}
             </div>
           )}
           {notice && (
             <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-[#1B4D2E] text-sm rounded-lg px-3 py-2.5 mb-5">
-              <CheckCircle size={15} className="flex-shrink-0" /> {notice}
+              <CheckCircle size={15} className="flex-shrink-0" /> {t(notice)}
             </div>
           )}
 
           {step === "email" ? (
             <form onSubmit={handleEmail} className="space-y-4">
-              <p className="text-gray-500 text-sm">Enter your account email and we&apos;ll send you a code.</p>
-              <p className="text-gray-500 text-sm" dir="rtl">اكتب إيميلك وهنبعتلك كود.</p>
+              <p className="text-gray-500 text-sm">{t("auth.forgotIntro")}</p>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Email · <span dir="rtl">الإيميل</span></label>
+                <label className={lbl}>{t("auth.emailShort")}</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inp} placeholder="ahmed@restaurant.eg" autoComplete="email" dir="ltr" />
               </div>
               <button type="submit" disabled={submitting} className={btn}>
-                {submitting ? <><Loader2 size={15} className="animate-spin" /> Sending…</> : "Send code / ابعت الكود"}
+                {submitting ? <><Loader2 size={15} className="animate-spin" /> {t("auth.sending")}</> : t("auth.sendCode")}
               </button>
             </form>
           ) : (
             <form onSubmit={handleReset} className="space-y-4">
               <p className="text-gray-500 text-sm">
-                If an account exists for <strong dir="ltr">{email.trim()}</strong>, a code is on its way.
+                {t("auth.codeSentA")} <strong dir="ltr">{email.trim()}</strong>{t("auth.codeSentB")}
               </p>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Code · <span dir="rtl">الكود</span></label>
+                <label className={lbl}>{t("auth.code")}</label>
                 <input
                   type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
                   value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
@@ -143,38 +145,40 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">New Password · <span dir="rtl">كلمة السر الجديدة</span></label>
+                <label className={lbl}>{t("auth.newPassword")}</label>
                 <div className="relative">
                   <input
                     type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
-                    className={`${inp} pr-10`} placeholder="Min. 6 characters" autoComplete="new-password"
+                    className={`${inp} pe-10`} placeholder={t("auth.passwordMin")} autoComplete="new-password"
                   />
-                  <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button type="button" onClick={() => setShowPw(!showPw)} aria-label={t("auth.showPassword")} className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Confirm New Password · <span dir="rtl">تأكيد كلمة السر</span></label>
-                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inp} placeholder="Repeat password" autoComplete="new-password" />
+                <label className={lbl}>{t("auth.confirmNewPassword")}</label>
+                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inp} placeholder={t("auth.repeatPassword")} autoComplete="new-password" />
               </div>
               <button type="submit" disabled={submitting} className={btn}>
-                {submitting ? <><Loader2 size={15} className="animate-spin" /> Saving…</> : "Save Password / حفظ كلمة السر"}
+                {submitting ? <><Loader2 size={15} className="animate-spin" /> {t("auth.saving")}</> : t("auth.savePassword")}
               </button>
               <button type="button" onClick={handleResend} disabled={cooldown > 0 || submitting} className="w-full text-sm font-medium text-[#1B4D2E] py-2 disabled:text-gray-400">
-                {cooldown > 0 ? `Resend code in ${cooldown}s / إعادة الإرسال بعد ${cooldown} ث` : "Resend code / إعادة إرسال الكود"}
+                {cooldown > 0 ? t("auth.resendIn", { n: cooldown }) : t("auth.resend")}
               </button>
             </form>
           )}
 
           <p className="text-center text-xs text-gray-400 mt-6">
-            Remembered your password?{" "}
-            <Link href="/account/login" className="text-[#1B4D2E] font-medium hover:underline">Sign In</Link>
+            {t("auth.remembered")}{" "}
+            <Link href="/account/login" className="text-[#1B4D2E] font-medium hover:underline">{t("auth.signIn")}</Link>
           </p>
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          <Link href="/" className="hover:text-[#1B4D2E] transition-colors">← Back to store</Link>
+          <Link href="/" className="hover:text-[#1B4D2E] transition-colors">
+            <span className="inline-block rtl:rotate-180">←</span> {t("auth.backToStore")}
+          </Link>
         </p>
       </div>
     </div>

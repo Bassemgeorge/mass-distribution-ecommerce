@@ -8,6 +8,7 @@ import { useRequireLogin } from "@/lib/useRequireLogin";
 import { useActiveCompany } from "@/context/ActiveCompanyContext";
 import SourcingStatusPill from "@/components/SourcingStatusPill";
 import { OPEN_STATUSES, formatCairo, formatCairoDate, kindLabel } from "@/lib/sourcing";
+import { useLanguage } from "@/context/LanguageContext";
 
 // Customer-safe columns only (no handler, internal notes or costs)
 const COLUMNS = "id, ref, kind, details, status, created_at, due_at, quote_expires_at, customer_id";
@@ -26,12 +27,13 @@ interface RequestRow {
 
 export default function MyRequestsPage() {
   const { user } = useRequireLogin();
+  const { t, pick, lang } = useLanguage();
   const { companies, loading: companiesLoading } = useActiveCompany();
   const companyIdsKey = companies.map((c) => c.id).join(",");
   const multiCompany = companies.length > 1;
   const companyName = (id: string) => companies.find((c) => c.id === id)?.business_name ?? "—";
   const [rows, setRows] = useState<RequestRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!user || companiesLoading) return;
@@ -47,7 +49,7 @@ export default function MyRequestsPage() {
       .in("customer_id", ids)
       .order("created_at", { ascending: false })
       .then(({ data, error: err }) => {
-        if (err) setError(err.message);
+        if (err) setError(true);
         setRows((data as RequestRow[]) ?? []);
       });
   }, [user, companiesLoading, companyIdsKey]);
@@ -57,25 +59,24 @@ export default function MyRequestsPage() {
       <div className="bg-[#111111] text-white">
         <div className="max-w-4xl mx-auto px-4 py-8">
           <Link href="/account/dashboard" className="inline-flex items-center gap-2 text-gray-400 hover:text-white text-sm mb-4">
-            <ArrowLeft size={14} /> Dashboard
+            <ArrowLeft size={14} className="rtl:rotate-180" /> {t("nav.dashboard")}
           </Link>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold">My requests</h1>
-              <p className="text-gray-400 text-sm mt-1" dir="rtl">طلباتي</p>
+              <h1 className="text-2xl font-bold">{t("nav.myRequests")}</h1>
             </div>
             <Link
               href="/sourcing/new"
               className="inline-flex items-center gap-1.5 bg-white text-[#1B4D2E] text-sm font-semibold px-4 py-2 rounded-lg hover:bg-gray-100"
             >
-              <Plus size={15} /> New request / طلب جديد
+              <Plus size={15} /> {t("req.new")}
             </Link>
           </div>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && <p className="mb-4 text-sm text-red-600">{t("common.error")}</p>}
         {rows === null ? (
           <div className="flex justify-center py-20">
             <Loader2 size={24} className="animate-spin text-[#1B4D2E]" />
@@ -83,10 +84,9 @@ export default function MyRequestsPage() {
         ) : rows.length === 0 ? (
           <div className="bg-white rounded-xl border border-gray-200 text-center py-16 px-4">
             <PackageSearch size={32} className="text-gray-200 mx-auto mb-3" />
-            <p className="text-gray-500 text-sm">No requests yet.</p>
-            <p className="text-gray-400 text-sm" dir="rtl">مفيش طلبات لسه.</p>
+            <p className="text-gray-500 text-sm">{t("req.none")}</p>
             <Link href="/sourcing/new" className="mt-3 inline-block text-sm text-[#1B4D2E] font-medium hover:underline">
-              Request an item or beat your invoice →
+              {t("req.noneCta")} <span className="inline-block rtl:rotate-180">→</span>
             </Link>
           </div>
         ) : (
@@ -96,9 +96,9 @@ export default function MyRequestsPage() {
               const firstLine = (r.details ?? "").split("\n")[0];
               const timing =
                 r.status === "quoted" && r.quote_expires_at
-                  ? `Valid until ${formatCairo(r.quote_expires_at)}`
+                  ? t("req.validUntil", { date: formatCairo(r.quote_expires_at, lang) })
                   : OPEN_STATUSES.includes(r.status) && r.due_at
-                    ? `Quote by ${formatCairo(r.due_at)}`
+                    ? t("req.quoteBy", { date: formatCairo(r.due_at, lang) })
                     : null;
               return (
                 <Link
@@ -109,14 +109,14 @@ export default function MyRequestsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-semibold text-[#111111]">{r.ref}</span>
-                      <span className="text-xs text-gray-400">{formatCairoDate(r.created_at)}</span>
+                      <span className="text-xs text-gray-400">{formatCairoDate(r.created_at, lang)}</span>
                       <span className="text-xs text-gray-500">
-                        · {kind.en} / <span dir="rtl">{kind.ar}</span>
+                        · {pick(kind.en, kind.ar)}
                       </span>
                     </div>
                     {multiCompany && (
                       <p className="text-xs font-medium text-[#1B4D2E] truncate mt-1" dir="auto">
-                        <span className="text-gray-400 font-normal">Company · الشركة:</span> {companyName(r.customer_id)}
+                        <span className="text-gray-400 font-normal">{t("req.company")}</span> {companyName(r.customer_id)}
                       </p>
                     )}
                     <p className="text-sm text-gray-600 truncate mt-1" dir="auto">
@@ -125,7 +125,7 @@ export default function MyRequestsPage() {
                     {timing && <p className="text-xs text-gray-400 mt-1">{timing}</p>}
                   </div>
                   <SourcingStatusPill status={r.status} />
-                  <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
+                  <ChevronRight size={16} className="text-gray-300 flex-shrink-0 rtl:rotate-180" />
                 </Link>
               );
             })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { Search, Loader2, Edit2, X, Plus, Check, Download } from "lucide-react";
 
@@ -37,6 +37,54 @@ function Toggle({ on, onChange, disabled, label }: { on: boolean; onChange: () =
     >
       <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4" : "translate-x-0.5"}`} />
     </button>
+  );
+}
+
+const NEW_BRAND = "__new__";
+
+/** Existing brands, one per name (case-insensitive, trimmed), keeping the first spelling seen. */
+function distinctBrands(products: { brand: string | null }[]): string[] {
+  const seen = new Map<string, string>();
+  for (const p of products) {
+    const name = (p.brand ?? "").trim();
+    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+}
+
+/** Trim, and reuse the existing spelling when the brand already exists (so "dorica " doesn't create a second "Dorica"). */
+function normalizeBrand(value: string, brands: string[]): string {
+  const name = value.trim();
+  return brands.find((b) => b.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
+function BrandSelect({ value, brands, onChange, className }: {
+  value: string; brands: string[]; onChange: (v: string) => void; className: string;
+}) {
+  const known = brands.some((b) => b.toLowerCase() === value.trim().toLowerCase());
+  const [adding, setAdding] = useState(!!value && !known);
+  return (
+    <div className="space-y-2">
+      <select
+        value={adding ? NEW_BRAND : known ? normalizeBrand(value, brands) : ""}
+        onChange={(e) => {
+          if (e.target.value === NEW_BRAND) { setAdding(true); onChange(""); }
+          else { setAdding(false); onChange(e.target.value); }
+        }}
+        className={className}
+      >
+        <option value="" disabled>Select a brand…</option>
+        {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+        <option value={NEW_BRAND}>+ Add new brand…</option>
+      </select>
+      {adding && (
+        <input
+          type="text" value={value} autoFocus
+          onChange={(e) => onChange(e.target.value)}
+          className={className} placeholder="New brand name (Latin letters)"
+        />
+      )}
+    </div>
   );
 }
 
@@ -97,6 +145,8 @@ export default function AdminProductsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const brands = useMemo(() => distinctBrands(products), [products]);
+
   const filtered = products.filter((p) => {
     const q = search.toLowerCase();
     return !q
@@ -107,8 +157,11 @@ export default function AdminProductsPage() {
 
   async function saveEdit() {
     if (!editItem) return;
+    const brand = normalizeBrand(editItem.brand ?? "", brands);
+    if (!brand) return;
     setSave(true);
     const { error } = await supabase.from("products").update({
+      brand,
       price:        editItem.price,
       carton_price: editItem.carton_price,
       pack_size:    editItem.pack_size,
@@ -117,7 +170,7 @@ export default function AdminProductsPage() {
       is_active:    editItem.is_active,
     }).eq("id", editItem.id);
     if (error) console.error("Product update error:", error.message);
-    setProducts((prev) => prev.map((p) => p.id === editItem.id ? { ...p, ...editItem } : p));
+    setProducts((prev) => prev.map((p) => p.id === editItem.id ? { ...p, ...editItem, brand } : p));
     setSaved(editItem.id);
     setTimeout(() => { setSaved(null); setEdit(null); }, 800);
     setSave(false);
@@ -138,9 +191,10 @@ export default function AdminProductsPage() {
   }
 
   async function addProduct() {
-    if (!newProd.name_en || !newProd.brand || !newProd.category) return;
+    const brand = normalizeBrand(newProd.brand, brands);
+    if (!newProd.name_en || !brand || !newProd.category) return;
     setSave(true);
-    const { data, error } = await supabase.from("products").insert({ ...newProd }).select("*").single();
+    const { data, error } = await supabase.from("products").insert({ ...newProd, brand }).select("*").single();
     if (error) console.error("Add product error:", error.message);
     if (data) setProducts((prev) => [...prev, data as Product]);
     setAdd(false);
@@ -277,6 +331,13 @@ export default function AdminProductsPage() {
             </div>
             <p className="text-sm font-medium text-gray-600 mb-5">{editItem.name_en}</p>
             <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Brand *</label>
+                <BrandSelect
+                  value={editItem.brand ?? ""} brands={brands} className={inp}
+                  onChange={(v) => setEdit({ ...editItem, brand: v })}
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1.5">Unit Price (EGP)</label>
@@ -335,7 +396,7 @@ export default function AdminProductsPage() {
                 Cancel
               </button>
               <button
-                onClick={saveEdit} disabled={saving}
+                onClick={saveEdit} disabled={saving || !(editItem.brand ?? "").trim()}
                 className="flex-1 bg-[#1B4D2E] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#163d24] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save Changes
@@ -359,8 +420,6 @@ export default function AdminProductsPage() {
               {[
                 { label: "English Name *", field: "name_en" },
                 { label: "Arabic Name",    field: "name_ar" },
-                { label: "Brand *",        field: "brand"   },
-                { label: "Category *",     field: "category"},
               ].map(({ label, field }) => (
                 <div key={field}>
                   <label className="block text-xs font-medium text-gray-500 mb-1.5">{label}</label>
@@ -372,6 +431,21 @@ export default function AdminProductsPage() {
                   />
                 </div>
               ))}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Brand *</label>
+                <BrandSelect
+                  value={newProd.brand} brands={brands} className={inp}
+                  onChange={(v) => setNewProd((p) => ({ ...p, brand: v }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Category *</label>
+                <input
+                  type="text" value={newProd.category}
+                  onChange={(e) => setNewProd((p) => ({ ...p, category: e.target.value }))}
+                  className={inp}
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1.5">Unit Price (EGP)</label>
@@ -442,7 +516,7 @@ export default function AdminProductsPage() {
               </button>
               <button
                 onClick={addProduct}
-                disabled={saving || !newProd.name_en || !newProd.brand}
+                disabled={saving || !newProd.name_en || !newProd.brand.trim() || !newProd.category}
                 className="flex-1 bg-[#1B4D2E] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#163d24] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add Product

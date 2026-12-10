@@ -1,4 +1,8 @@
-// Sourcing Desk (مكتب التوريد): shared labels and helpers.
+// Sourcing Desk: shared labels and helpers.
+// Customer pages pass `lang`; staff pages (quote/approve/admin) stay English and use the defaults.
+
+export type DateLang = "en" | "ar";
+const AR_LOCALE = "ar-EG-u-nu-latn"; // Arabic month/day names, Western digits
 
 export type SourcingStatus =
   | "received"
@@ -58,8 +62,13 @@ export function kindLabel(kind: string) {
 }
 
 /** e.g. "Mon 19 Oct, 7:00 PM" in Cairo time */
-export function formatCairo(iso: string | null | undefined): string {
+export function formatCairo(iso: string | null | undefined, lang: DateLang = "en"): string {
   if (!iso) return "—";
+  if (lang === "ar") {
+    return new Intl.DateTimeFormat(AR_LOCALE, {
+      timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
+    }).format(new Date(iso));
+  }
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Cairo",
     weekday: "short",
@@ -73,9 +82,9 @@ export function formatCairo(iso: string | null | undefined): string {
   return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toUpperCase()}`;
 }
 
-export function formatCairoDate(iso: string | null | undefined): string {
+export function formatCairoDate(iso: string | null | undefined, lang: DateLang = "en"): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric" }).format(
+  return new Intl.DateTimeFormat(lang === "ar" ? AR_LOCALE : "en-GB", { timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric" }).format(
     new Date(iso)
   );
 }
@@ -108,11 +117,10 @@ export function priceAtMinMargin(cost: number): number {
   return Math.ceil((cost / (1 - MIN_MARGIN)) * 4) / 4;
 }
 
-export function remainingLabel(iso: string | null | undefined, now = Date.now()): string | null {
+/** Time left until `iso` as hours + minutes (null when passed); the page turns it into text. */
+export function remainingParts(iso: string | null | undefined, now = Date.now()): { h: number; m: number } | null {
   if (!iso) return null;
   const ms = new Date(iso).getTime() - now;
   if (ms <= 0) return null;
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+  return { h: Math.floor(ms / 3_600_000), m: Math.floor((ms % 3_600_000) / 60_000) };
 }

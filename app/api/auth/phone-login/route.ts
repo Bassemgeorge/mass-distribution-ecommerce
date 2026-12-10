@@ -2,7 +2,16 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAnon, supabaseUrl } from "@/lib/supabase";
 
-const GENERIC_ERROR = "Wrong mobile number or password / رقم الموبايل أو كلمة السر غير صحيحة";
+// The client shows its own translated text for each code; `error` is English, for logs and API callers.
+type ErrorCode = "invalid" | "rate_limited" | "unavailable";
+const ERRORS: Record<ErrorCode, string> = {
+  invalid: "Wrong mobile number or password.",
+  rate_limited: "Too many attempts. Please wait a few minutes and try again.",
+  unavailable: "Sign-in is temporarily unavailable.",
+};
+function fail(code: ErrorCode, status: number) {
+  return NextResponse.json({ code, error: ERRORS[code] }, { status });
+}
 const RATE_LIMIT = 5;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -29,10 +38,7 @@ export async function POST(request: Request) {
   const anonKey = supabaseAnon;
 
   if (rateLimited(clientIp(request))) {
-    return NextResponse.json(
-      { error: "Too many attempts. Please wait a few minutes and try again. / محاولات كتير، حاول تاني بعد شوية." },
-      { status: 429 }
-    );
+    return fail("rate_limited", 429);
   }
 
   let phone = "";
@@ -42,28 +48,28 @@ export async function POST(request: Request) {
     phone = String(body.phone ?? "");
     password = String(body.password ?? "");
   } catch {
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    return fail("invalid", 401);
   }
 
   if (phone.replace(/\D/g, "").length < 10 || !password) {
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    return fail("invalid", 401);
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) {
-    return NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 500 });
+    return fail("unavailable", 500);
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: email, error: lookupError } = await admin.rpc("auth_email_for_phone", { p_phone: phone });
   if (lookupError || typeof email !== "string" || !email) {
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    return fail("invalid", 401);
   }
 
   const anon = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await anon.auth.signInWithPassword({ email, password });
   if (error || !data.session) {
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
+    return fail("invalid", 401);
   }
 
   // Only the session tokens go back to the browser — never the email

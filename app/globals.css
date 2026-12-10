@@ -33,6 +33,11 @@ html[lang="ar"] .font-sans {
   font-family: var(--font-arabic), "Inter", -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Letter-spacing breaks Arabic letter joining: drop tracking-* utilities in Arabic mode */
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: normal;
+}
+
 html {
   scroll-behavior: smooth;
 }

@@ -3,10 +3,27 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { MapPin, Phone, Mail, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
+import { areaLabel } from "@/lib/catalog-labels";
 
-const BUSINESS_TYPES = ["Hotel", "Restaurant", "Café", "Catering", "Other"];
+// Stored values stay English; only the labels are translated.
+const BUSINESS_TYPES: { value: string; key: MessageKey }[] = [
+  { value: "Hotel",      key: "auth.type.hotel" },
+  { value: "Restaurant", key: "auth.type.restaurant" },
+  { value: "Café",       key: "auth.type.cafe" },
+  { value: "Catering",   key: "auth.type.catering" },
+  { value: "Other",      key: "auth.type.other" },
+];
 const AREAS = ["Cairo", "Giza"];
-const HEARD_FROM = ["Google", "Instagram", "LinkedIn", "Referral", "Other"];
+// Brand names stay Latin in both languages
+const HEARD_FROM: { value: string; key?: MessageKey }[] = [
+  { value: "Google" },
+  { value: "Instagram" },
+  { value: "LinkedIn" },
+  { value: "Referral", key: "contact.heard.referral" },
+  { value: "Other", key: "contact.heard.other" },
+];
 
 type Form = {
   businessName: string;
@@ -43,10 +60,11 @@ function WhatsAppIcon({ size = 20 }: { size?: number }) {
 }
 
 export default function ContactPage() {
+  const { t, lang } = useLanguage();
   const [form, setForm] = useState<Form>({ ...empty });
   const [loading, setLoad] = useState(false);
   const [success, setOk] = useState(false);
-  const [error, setErr] = useState<string | null>(null);
+  const [error, setErr] = useState<MessageKey | null>(null);
 
   function set(field: keyof Form, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -56,7 +74,7 @@ export default function ContactPage() {
     e.preventDefault();
 
     if (!form.businessName || !form.contactName || !form.phone || !form.email) {
-      setErr("Please fill in all required fields.");
+      setErr("auth.err.fillRequired");
       return;
     }
 
@@ -77,7 +95,7 @@ export default function ContactPage() {
 
       if (dbErr) {
         console.error("Supabase inquiry error:", dbErr);
-        setErr(dbErr.message || "Something went wrong. Please try WhatsApp instead.");
+        setErr("contact.err.failed");
         return;
       }
 
@@ -85,7 +103,7 @@ export default function ContactPage() {
       setForm({ ...empty });
     } catch (err) {
       console.error("Contact form error:", err);
-      setErr("Connection error. Please try WhatsApp instead.");
+      setErr("contact.err.connection");
     } finally {
       setLoad(false);
     }
@@ -95,19 +113,14 @@ export default function ContactPage() {
     "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1B4D2E] transition-colors bg-white";
 
   const lbl = "block text-xs font-medium text-gray-500 mb-1.5";
-  const req = <span className="text-red-400 ml-0.5">*</span>;
+  const req = <span className="text-red-400 ms-0.5">*</span>;
 
   return (
     <div className="min-h-screen bg-[#F7F7F5]">
       <div className="bg-[#111111] text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <h1 className="text-3xl font-bold">Get in Touch</h1>
-          <p className="text-gray-400 text-sm mt-1" dir="rtl">
-            تواصل معنا
-          </p>
-          <p className="text-gray-400 mt-3 text-sm max-w-lg">
-            Ready to partner with us? Send an inquiry or reach us directly on WhatsApp — we respond within 24 hours.
-          </p>
+          <h1 className="text-3xl font-bold">{t("contact.title")}</h1>
+          <p className="text-gray-400 mt-3 text-sm max-w-lg">{t("contact.intro")}</p>
         </div>
       </div>
 
@@ -124,33 +137,31 @@ export default function ContactPage() {
                 <WhatsAppIcon size={22} />
               </span>
               <div>
-                <p className="font-bold text-base leading-tight">Chat on WhatsApp</p>
-                <p className="text-white/80 text-xs font-normal mt-0.5" dir="rtl">
-                  تواصل عبر واتساب
-                </p>
+                <p className="font-bold text-base leading-tight">{t("contact.whatsapp")}</p>
               </div>
             </a>
 
             <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
               {[
-                { icon: MapPin, label: "Address", labelAr: "العنوان", value: "Cairo, Egypt", href: null },
-                { icon: Phone, label: "Phone", labelAr: "الهاتف", value: PHONE_NUMBER, href: `tel:${WHATSAPP_NUMBER}` },
-                { icon: Mail, label: "Email", labelAr: "البريد الإلكتروني", value: EMAIL, href: `mailto:${EMAIL}` },
-                { icon: Clock, label: "Hours", labelAr: "ساعات العمل", value: "Sun–Thu, 9AM–6PM", href: null },
-              ].map(({ icon: Icon, label, labelAr, value, href }) => (
+                { icon: MapPin, label: t("contact.address"), value: t("contact.addressValue"), href: null, ltr: false },
+                { icon: Phone, label: t("contact.phone"), value: PHONE_NUMBER, href: `tel:${WHATSAPP_NUMBER}`, ltr: true },
+                { icon: Mail, label: t("contact.email"), value: EMAIL, href: `mailto:${EMAIL}`, ltr: true },
+                { icon: Clock, label: t("contact.hours"), value: t("contact.hoursValue"), href: null, ltr: false },
+              ].map(({ icon: Icon, label, value, href, ltr }) => (
                 <div key={label} className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] flex items-center justify-center flex-shrink-0 mt-0.5">
                     <Icon size={16} className="text-[#1B4D2E]" />
                   </div>
                   <div>
                     <p className="text-xs font-medium text-gray-400">
-                      {label} · <span dir="rtl">{labelAr}</span>
+                      {label}
                     </p>
 
                     {href ? (
                       <a
                         href={href}
                         className="text-sm font-semibold text-[#111111] hover:text-[#1B4D2E] transition-colors mt-0.5 block"
+                        dir={ltr ? "ltr" : undefined}
                       >
                         {value}
                       </a>
@@ -164,25 +175,17 @@ export default function ContactPage() {
 
             <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h3 className="text-sm font-bold text-[#111111] mb-1">
-                Our Coverage Area
+                {t("contact.coverage")}
               </h3>
-              <p className="text-xs text-gray-400 mb-3">
-                We deliver across Cairo and Giza within 24–48 hours.
-              </p>
-              <p className="text-xs text-gray-400 mb-4" dir="rtl">
-                نوصل في القاهرة والجيزة خلال 24 إلى 48 ساعة.
-              </p>
+              <p className="text-xs text-gray-400 mb-4">{t("contact.coverageBody")}</p>
 
               <div className="flex gap-2 flex-wrap">
-                {[
-                  { en: "Cairo", ar: "القاهرة" },
-                  { en: "Giza", ar: "الجيزة" },
-                ].map(({ en, ar }) => (
+                {AREAS.map((a) => (
                   <span
-                    key={en}
+                    key={a}
                     className="inline-flex items-center gap-1.5 bg-[#E8F5E9] text-[#1B4D2E] text-xs font-semibold px-3 py-1.5 rounded-full border border-green-200"
                   >
-                    <MapPin size={11} /> {en} · <span dir="rtl">{ar}</span>
+                    <MapPin size={11} /> {areaLabel(a, lang)}
                   </span>
                 ))}
               </div>
@@ -191,34 +194,23 @@ export default function ContactPage() {
 
           <div className="lg:col-span-3">
             <div className="bg-white rounded-xl border border-gray-200 p-8">
-              <h2 className="text-xl font-bold text-[#111111] mb-1">
-                Send an Inquiry
-              </h2>
-              <p className="text-gray-400 text-sm mb-6" dir="rtl">
-                إرسال الاستفسار
-              </p>
+              <h2 className="text-xl font-bold text-[#111111] mb-6">{t("contact.formTitle")}</h2>
 
               {success ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <CheckCircle size={48} className="text-[#1B4D2E] mb-4" />
 
                   <h3 className="text-lg font-bold text-[#111111] mb-2">
-                    Thank you!
+                    {t("contact.thanks")}
                   </h3>
 
-                  <p className="text-gray-500 text-sm mb-1">
-                    We&apos;ll contact you within 24 hours.
-                  </p>
-
-                  <p className="text-gray-400 text-sm" dir="rtl">
-                    شكرًا! سنتواصل معك خلال 24 ساعة.
-                  </p>
+                  <p className="text-gray-500 text-sm mb-1">{t("contact.thanksBody")}</p>
 
                   <button
                     onClick={() => setOk(false)}
                     className="mt-8 text-sm text-[#1B4D2E] hover:underline font-medium"
                   >
-                    Send another inquiry
+                    {t("contact.another")}
                   </button>
                 </div>
               ) : (
@@ -226,106 +218,108 @@ export default function ContactPage() {
                   {error && (
                     <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5">
                       <AlertCircle size={15} className="flex-shrink-0" />
-                      {error}
+                      {t(error)}
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className={lbl}>Business Name {req}</label>
+                      <label className={lbl}>{t("contact.businessName")} {req}</label>
                       <input
                         type="text"
                         value={form.businessName}
                         onChange={(e) => set("businessName", e.target.value)}
                         className={inp}
-                        placeholder="Cairo Marriott Hotel"
+                        placeholder={t("checkout.businessPh")}
                       />
                     </div>
 
                     <div>
-                      <label className={lbl}>Contact Name {req}</label>
+                      <label className={lbl}>{t("checkout.contactName")} {req}</label>
                       <input
                         type="text"
                         value={form.contactName}
                         onChange={(e) => set("contactName", e.target.value)}
                         className={inp}
-                        placeholder="Ahmed Hassan"
+                        placeholder={t("checkout.contactPh")}
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className={lbl}>Phone Number {req}</label>
+                      <label className={lbl}>{t("checkout.phone")} {req}</label>
                       <input
                         type="tel"
                         value={form.phone}
                         onChange={(e) => set("phone", e.target.value)}
                         className={inp}
                         placeholder="+20 10 xxxx xxxx"
+                        dir="ltr"
                       />
                     </div>
 
                     <div>
-                      <label className={lbl}>Email Address {req}</label>
+                      <label className={lbl}>{t("auth.email")} {req}</label>
                       <input
                         type="email"
                         value={form.email}
                         onChange={(e) => set("email", e.target.value)}
                         className={inp}
                         placeholder="ahmed@restaurant.eg"
+                        dir="ltr"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className={lbl}>Business Type</label>
+                      <label className={lbl}>{t("auth.businessType")}</label>
                       <select
                         value={form.businessType}
                         onChange={(e) => set("businessType", e.target.value)}
                         className={inp}
                       >
-                        {BUSINESS_TYPES.map((t) => (
-                          <option key={t}>{t}</option>
+                        {BUSINESS_TYPES.map((b) => (
+                          <option key={b.value} value={b.value}>{t(b.key)}</option>
                         ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className={lbl}>Area</label>
+                      <label className={lbl}>{t("checkout.area")}</label>
                       <select
                         value={form.area}
                         onChange={(e) => set("area", e.target.value)}
                         className={inp}
                       >
                         {AREAS.map((a) => (
-                          <option key={a}>{a}</option>
+                          <option key={a} value={a}>{areaLabel(a, lang)}</option>
                         ))}
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className={lbl}>Message / Special Requirements</label>
+                    <label className={lbl}>{t("contact.message")}</label>
                     <textarea
                       rows={4}
                       value={form.message}
                       onChange={(e) => set("message", e.target.value)}
                       className={`${inp} resize-none`}
-                      placeholder="Tell us about your volume needs, delivery frequency, preferred products…"
+                      placeholder={t("contact.messagePh")}
                     />
                   </div>
 
                   <div>
-                    <label className={lbl}>How did you hear about us .?</label>
+                    <label className={lbl}>{t("contact.heard")}</label>
                     <select
                       value={form.heardFrom}
                       onChange={(e) => set("heardFrom", e.target.value)}
                       className={inp}
                     >
-                      {HEARD_FROM.map((s) => (
-                        <option key={s}>{s}</option>
+                      {HEARD_FROM.map((h) => (
+                        <option key={h.value} value={h.value}>{h.key ? t(h.key) : h.value}</option>
                       ))}
                     </select>
                   </div>
@@ -341,12 +335,10 @@ export default function ContactPage() {
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                         </svg>
-                        Sending…
+                        {t("auth.sending")}
                       </span>
                     ) : (
-                      <>
-                        Send Inquiry &nbsp;·&nbsp; <span dir="rtl">إرسال الاستفسار</span>
-                      </>
+                      t("contact.submit")
                     )}
                   </button>
                 </form>
@@ -362,27 +354,23 @@ export default function ContactPage() {
             <MapPin size={32} className="text-white" />
           </div>
 
-          <div className="text-center sm:text-left">
+          <div className="text-center sm:text-start">
             <p className="text-xs font-semibold text-green-300 uppercase tracking-widest mb-1">
-              Cairo &amp; Giza
+              {t("contact.bannerKicker")}
             </p>
 
             <h2 className="text-xl font-bold leading-snug">
-              Order today — delivered to your door within 24–48 hours
+              {t("contact.bannerTitle")}
             </h2>
-
-            <p className="text-green-300 text-sm mt-1" dir="rtl">
-              اطلب اليوم — التوصيل لبابك خلال 24 إلى 48 ساعة
-            </p>
           </div>
 
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-shrink-0 sm:ml-auto flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] transition-colors text-white font-semibold px-6 py-3 rounded-xl text-sm"
+            className="flex-shrink-0 sm:ms-auto flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] transition-colors text-white font-semibold px-6 py-3 rounded-xl text-sm"
           >
-            <WhatsAppIcon size={18} /> Order Now
+            <WhatsAppIcon size={18} /> {t("contact.orderNow")}
           </a>
         </div>
       </div>

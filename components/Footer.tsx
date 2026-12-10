@@ -4,6 +4,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { isSourcingStaffPath } from "@/lib/sourcing";
 import { useLanguage } from "@/context/LanguageContext";
+import { getMinOrderTotal } from "@/lib/orderRules";
+import { formatAmount } from "@/lib/catalog-labels";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -74,7 +76,7 @@ export default function Footer() {
               </li>
               <li>
                 <span className="block text-white/80 font-medium">{t("footer.shipping")}</span>
-                <span className="text-xs text-white/45">{t("footer.shippingDesc")}</span>
+                <span className="text-xs text-white/45">{t("footer.shippingDesc", { amount: formatAmount(getMinOrderTotal()) })}</span>
               </li>
             </ul>
           </div>

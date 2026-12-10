@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { accountLabel, displayEmail } from "@/lib/identity";
+import { useLanguage } from "@/context/LanguageContext";
+import type { MessageKey } from "@/locales/en";
 import { AlertCircle, Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
 
 type Phase = "checking" | "ready" | "expired";
@@ -62,6 +64,7 @@ function applyRecoveryLinkOnce() {
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [phase, setPhase] = useState<Phase>("checking");
   const [email, setEmail] = useState<string | null>(null);
@@ -69,7 +72,7 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [submitting, setSub] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,8 +102,8 @@ export default function ResetPasswordPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 6) { setError("Password must be at least 6 characters. / كلمة السر لازم تكون ٦ حروف على الأقل."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match. / كلمتين السر مش متطابقين."); return; }
+    if (password.length < 6) { setError("auth.err.pwShort"); return; }
+    if (password !== confirmPassword) { setError("auth.err.pwMismatch"); return; }
     setError(null);
     setSub(true);
 
@@ -143,14 +146,13 @@ export default function ResetPasswordPage() {
           ) : phase === "expired" ? (
             <div className="text-center">
               <AlertCircle size={40} className="text-red-400 mx-auto mb-4" />
-              <h1 className="text-lg font-bold text-[#111111] mb-2">Link expired</h1>
-              <p className="text-gray-600 text-sm">This link has expired. Get a code by email, or contact us on WhatsApp.</p>
-              <p className="text-gray-500 text-sm mt-1 mb-6" dir="rtl">اللينك ده انتهى. اطلب كود على الإيميل أو كلمنا واتساب.</p>
+              <h1 className="text-lg font-bold text-[#111111] mb-2">{t("auth.linkExpired")}</h1>
+              <p className="text-gray-600 text-sm mb-6">{t("auth.linkExpiredBody")}</p>
               <Link
                 href="/account/forgot-password"
                 className="mb-3 inline-flex w-full items-center justify-center bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm"
               >
-                Get a code instead / ابعتلي كود
+                {t("auth.getCode")}
               </Link>
               <a
                 href="https://wa.me/201288895916"
@@ -158,49 +160,45 @@ export default function ResetPasswordPage() {
                 rel="noopener noreferrer"
                 className="inline-flex w-full items-center justify-center gap-2 bg-[#25D366] text-white font-semibold py-3 rounded-lg hover:bg-[#1ebe5d] transition-colors text-sm"
               >
-                <MessageCircle size={16} /> WhatsApp <span dir="ltr">+20 128 889 5916</span>
+                <MessageCircle size={16} /> {t("auth.whatsapp")} <span dir="ltr">+20 128 889 5916</span>
               </a>
             </div>
           ) : (
             <>
-              <h1 className="text-xl font-bold text-[#111111] mb-1">Set New Password</h1>
-              <p className="text-gray-400 text-sm mb-4" dir="rtl">تعيين كلمة مرور جديدة</p>
+              <h1 className="text-xl font-bold text-[#111111] mb-4">{t("auth.setNewPassword")}</h1>
 
               {who && (
                 <div className="mb-5 rounded-lg bg-[#F7F7F5] border border-gray-200 px-3 py-2.5 text-sm">
                   <p className="text-gray-500">
-                    Setting a password for: <span className="font-semibold text-[#111111]" dir="ltr">{who}</span>
-                  </p>
-                  <p className="text-gray-500 mt-0.5" dir="rtl">
-                    تعيين كلمة سر لـ: <span className="font-semibold text-[#111111]" dir="ltr">{who}</span>
+                    {t("auth.settingFor")} <span className="font-semibold text-[#111111]" dir="ltr">{who}</span>
                   </p>
                 </div>
               )}
 
               {error && (
                 <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5 mb-5">
-                  <AlertCircle size={15} className="flex-shrink-0" /> {error}
+                  <AlertCircle size={15} className="flex-shrink-0" /> {t(error)}
                 </div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1.5">New Password · <span dir="rtl">كلمة السر الجديدة</span></label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5">{t("auth.newPassword")}</label>
                   <div className="relative">
                     <input
                       type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
-                      className={`${inp} pr-10`} placeholder="Min. 6 characters" autoComplete="new-password"
+                      className={`${inp} pe-10`} placeholder={t("auth.passwordMin")} autoComplete="new-password"
                     />
-                    <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <button type="button" onClick={() => setShowPw(!showPw)} aria-label={t("auth.showPassword")} className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1.5">Confirm New Password · <span dir="rtl">تأكيد كلمة السر</span></label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5">{t("auth.confirmNewPassword")}</label>
                   <input
                     type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={inp} placeholder="Repeat password" autoComplete="new-password"
+                    className={inp} placeholder={t("auth.repeatPassword")} autoComplete="new-password"
                   />
                 </div>
 
@@ -208,7 +206,7 @@ export default function ResetPasswordPage() {
                   type="submit" disabled={submitting}
                   className="w-full bg-[#1B4D2E] text-white font-semibold py-3 rounded-lg hover:bg-[#163d24] transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  {submitting ? <><Loader2 size={15} className="animate-spin" /> Saving…</> : "Save Password / حفظ كلمة السر"}
+                  {submitting ? <><Loader2 size={15} className="animate-spin" /> {t("auth.saving")}</> : t("auth.savePassword")}
                 </button>
               </form>
             </>
@@ -216,7 +214,7 @@ export default function ResetPasswordPage() {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          <Link href="/" className="hover:text-[#1B4D2E] transition-colors">← Back to store</Link>
+          <Link href="/" className="hover:text-[#1B4D2E] transition-colors"><span className="inline-block rtl:rotate-180">←</span> {t("auth.backToStore")}</Link>
         </p>
       </div>
     </div>
