@@ -11,6 +11,7 @@ import { useActiveCompany } from "@/context/ActiveCompanyContext";
 import CompanySwitcher from "@/components/CompanySwitcher";
 import { displayEmail } from "@/lib/identity";
 import { isSourcingStaffPath } from "@/lib/sourcing";
+import LanguageToggle from "@/components/LanguageToggle";
 
 export default function Navbar() {
   const { count } = useCart();
@@ -88,6 +89,7 @@ export default function Navbar() {
               <span className="opacity-60">/</span> <span dir="rtl">مش لاقي اللي محتاجه؟</span>
             </span>
           </Link>
+          <LanguageToggle />
           <Link href="/cart" className="relative p-2 text-white/70 hover:text-white transition-colors">
             <ShoppingCart size={20} />
             {count > 0 && (

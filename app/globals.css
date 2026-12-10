@@ -27,6 +27,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Arabic mode: Arabic-friendly font everywhere (Inter stays for Latin text in English mode) */
+html[lang="ar"] body,
+html[lang="ar"] .font-sans {
+  font-family: var(--font-arabic), "Inter", -apple-system, "Segoe UI", sans-serif;
+}
+
 html {
   scroll-behavior: smooth;
 }

@@ -8,6 +8,16 @@ import Footer from "@/components/Footer";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import AnalyticsBridge from "@/components/AnalyticsBridge";
 import Script from "next/script";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { LanguageProvider } from "@/context/LanguageContext";
+import { getServerLang } from "@/lib/lang-server";
+
+const arabicFont = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-arabic",
+  display: "swap",
+});
 
 // Google Analytics 4 is optional: it only loads when NEXT_PUBLIC_GA_ID is set.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
@@ -23,12 +33,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getServerLang();
   return (
-    <html lang="en" className="h-full">
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`h-full ${arabicFont.variable}`}>
       <body className="min-h-full flex flex-col bg-white text-[#111111] font-sans">
+        <LanguageProvider initialLang={lang}>
         <AuthProvider>
           <ActiveCompanyProvider>
             <CartProvider>
@@ -38,6 +50,7 @@ export default function RootLayout({
             </CartProvider>
           </ActiveCompanyProvider>
         </AuthProvider>
+        </LanguageProvider>
         <SiteAnalytics />
         <AnalyticsBridge />
         {GA_ID && (
