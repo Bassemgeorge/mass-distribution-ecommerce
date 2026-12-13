@@ -4,7 +4,6 @@ import { Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCart, type CartBundleLine } from "@/lib/cartStore";
 import { formatMoney } from "@/lib/catalog-labels";
-import { paidCartonPrice } from "@/lib/promo-types";
 import BundleItemImage from "./BundleItemImage";
 import BundleQtyStepper from "./BundleQtyStepper";
 
@@ -38,24 +37,18 @@ export default function CartBundleGroup({ line }: { line: CartBundleLine }) {
               <BundleItemImage productId={i.product_id} imageUrl={i.image_url} alt={pick(i.name_en, i.name_ar)} className="h-12 w-12 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-[#111111] leading-snug truncate">{pick(i.name_en, i.name_ar)}</p>
-                <p className="text-xs text-gray-500">
-                  {t("promo.cartonsEach", { cartons })}
-                  {!free && <> × {money(paidCartonPrice(bundle, i))}</>}
-                </p>
+                <p className="text-xs text-gray-500">{t("promo.cartonsEach", { cartons })}</p>
               </div>
-              <div className="text-end shrink-0">
-                {free ? (
-                  <>
-                    <span className="rounded bg-[#EAF4EE] px-1.5 py-0.5 text-[11px] font-bold text-[#177A41]">{t("promo.free")}</span>
-                    <p className="text-xs text-gray-500">
-                      <span className="line-through me-1">{money(i.carton_price * cartons)}</span>
-                      {money(0)}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-sm font-semibold text-[#111111]">{money(paidCartonPrice(bundle, i) * cartons)}</p>
-                )}
-              </div>
+              {/* Paid lines carry no price of their own: the bundle price below is customer_pays from the database */}
+              {free && (
+                <div className="text-end shrink-0">
+                  <span className="rounded bg-[#EAF4EE] px-1.5 py-0.5 text-[11px] font-bold text-[#177A41]">{t("promo.free")}</span>
+                  <p className="text-xs text-gray-500">
+                    <span className="line-through me-1">{money(i.carton_price * cartons)}</span>
+                    {money(0)}
+                  </p>
+                </div>
+              )}
             </li>
           );
         })}

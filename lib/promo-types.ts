@@ -94,13 +94,16 @@ export const bundleSavingPct = (b: PromoBundle) => {
   return worth > 0 ? Math.round((bundleSaving(b) / worth) * 100) : 0;
 };
 
-/** Per-carton price the database charges for a paid line (same rounding as add_bundle_to_order). */
-export const paidCartonPrice = (b: PromoBundle, i: PromoBundleItem) =>
-  i.role === "free" ? 0 : round2(i.carton_price * (1 - b.discount_rate));
-
-/** VAT preview for one bundle (free lines are 0 EGP, so 0 VAT). */
+/**
+ * VAT preview for one bundle, per item vat_rate (free lines are 0 EGP, so 0 VAT). Only the VAT needs a
+ * per-line base; the bundle PRICE is always customer_pays from promo_bundles_live, never recomputed here.
+ * The real VAT is set by the database on the order.
+ */
 export const bundleVat = (b: PromoBundle) =>
-  b.items.reduce((s, i) => s + paidCartonPrice(b, i) * i.cartons * i.vat_rate, 0);
+  b.items.reduce(
+    (s, i) => s + (i.role === "free" ? 0 : round2(i.carton_price * (1 - b.discount_rate)) * i.cartons * i.vat_rate),
+    0
+  );
 
 export const bundleCartons = (b: PromoBundle) => b.items.reduce((s, i) => s + i.cartons, 0);
 

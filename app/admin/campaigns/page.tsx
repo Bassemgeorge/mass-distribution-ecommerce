@@ -124,11 +124,23 @@ export default function AdminCampaignsPage() {
     if (now < Date.parse(c.starts_at)) return `Starts ${cairo(c.starts_at)}`;
     if (now >= Date.parse(c.ends_at)) return "Campaign ended";
     if (!b.active) return "Bundle is off";
+    // Same rules as promo_bundles_live: active, not coming soon, stock > 0 (empty = 0), carton price > 0
+    const reason = (p: BundleProduct | null) =>
+      !p || !p.is_active
+        ? "inactive"
+        : p.coming_soon
+          ? "coming soon"
+          : (p.stock ?? 0) <= 0
+            ? "out of stock"
+            : !(Number(p.carton_price) > 0)
+              ? "no price"
+              : null;
     const blocked = b.promo_bundle_items
       .map((i) => ({ i, p: productOf(i.products) }))
-      .filter(({ p }) => !p || p.is_active === false || p.coming_soon === true || (p.stock !== null && p.stock <= 0));
+      .map(({ i, p }) => ({ i, p, why: reason(p) }))
+      .filter(({ why }) => why);
     if (blocked.length) {
-      return `Not orderable: ${blocked.map(({ i, p }) => `${p?.name_en ?? `#${i.product_id}`} (${!p || p.is_active === false ? "inactive" : p.coming_soon ? "coming soon" : "out of stock"})`).join(", ")}`;
+      return `Not orderable: ${blocked.map(({ i, p, why }) => `${p?.name_en ?? `#${i.product_id}`} (${why})`).join(", ")}`;
     }
     return "Not live";
   }
