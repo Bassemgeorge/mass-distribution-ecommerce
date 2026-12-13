@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, Suspense, useEffect, useRef } from "react";
-import { useCart } from "@/lib/cartStore";
+import { useCart, useVerifyCartBundles } from "@/lib/cartStore";
+import EndedOfferNotice from "@/components/promo/EndedOfferNotice";
 import { useAuth } from "@/context/AuthContext";
 import { useActiveCompany } from "@/context/ActiveCompanyContext";
 import { useCartAvailability } from "@/components/ProductAvailability";
@@ -54,7 +55,8 @@ const emptyForm: FormState = {
 };
 
 function CheckoutContent() {
-  const { items, total, count, clear, vatTotal, totalInclVat } = useCart();
+  const { items, total, count, clear, vatTotal, totalInclVat, bundleLines, isEmpty, dropEndedBundles } = useCart();
+  useVerifyCartBundles();
   const { user } = useAuth();
   const { companies, activeCompany, setActiveCompanyId } = useActiveCompany();
   const { toast: availabilityToast, recheck } = useCartAvailability();
@@ -131,7 +133,29 @@ useEffect(() => {
   setError(null);
   setLoading(true);
 
-  // 0 — re-check stock / coming-soon against the database right before ordering
+  // 0a — year-end bundles: make sure every bundle in the cart is still live (fresh read, no cache)
+  if (bundleLines.length > 0) {
+    let liveIds: string[] | null = null;
+    try {
+      const res = await fetch("/api/promo", { cache: "no-store" });
+      const data = res.ok ? ((await res.json()) as { bundles?: { id: string }[] }) : null;
+      liveIds = data?.bundles ? data.bundles.map((b) => b.id) : null;
+    } catch {
+      liveIds = null;
+    }
+    if (!liveIds) {
+      setError(t("promo.errCheck"));
+      setLoading(false);
+      return;
+    }
+    if (dropEndedBundles(liveIds) > 0) {
+      setError(t("promo.ended"));
+      setLoading(false);
+      return;
+    }
+  }
+
+  // 0b — re-check stock / coming-soon against the database right before ordering
   const { removed, error: availabilityError } = await recheck(items.map((i) => i.product.id));
   if (availabilityError) {
     setError(t("checkout.errAvailability"));
@@ -227,12 +251,38 @@ useEffect(() => {
       subtotal: product.pricePerCarton * quantity,
     }));
 
-    const { error: itemErr } = await supabase.from("order_items").insert(itemRows);
-    if (itemErr) throw new Error(itemErr.message);
+    if (itemRows.length > 0) {
+      const { error: itemErr } = await supabase.from("order_items").insert(itemRows);
+      if (itemErr) throw new Error(itemErr.message);
+    }
+
+    // 3b — year-end bundles. The database function is the only way to insert free cartons (0 EGP) and
+    // discounted bundle lines, and it only works on this pending order within 30 minutes of creating it.
+    for (const { bundle, entry } of bundleLines) {
+      const { error: bundleErr } = await supabase.rpc("add_bundle_to_order", {
+        p_order: order.id,
+        p_bundle: bundle.id,
+        p_qty: entry.qty,
+      });
+      if (bundleErr) {
+        console.error("[checkout] add_bundle_to_order failed", bundle.id, bundleErr.message);
+        // Stop here: no payment is started for an order that is missing its bundle
+        throw new Error(t("promo.errAdd", { bundle: pick(bundle.name_en, bundle.name_ar) }));
+      }
+    }
+
+    // 3c — the database recalculates total / VAT after the items go in; that is the amount that counts.
+    // (Paymob reads it server-side too; guests can't read orders back, so fall back to the cart preview.)
+    const { data: dbTotals } = await supabase
+      .from("orders")
+      .select("total, vat_amount, total_incl_vat")
+      .eq("id", order.id)
+      .maybeSingle();
+    const finalTotalInclVat = dbTotals?.total_incl_vat ?? totalInclVat;
 
     track("purchase", {
       order_ref: order.id.slice(0, 8).toUpperCase(),
-      value: Math.round(totalInclVat * 100) / 100,
+      value: Math.round(finalTotalInclVat * 100) / 100,
       payment_method: form.paymentMethod,
       via: source.via,
     });
@@ -277,7 +327,7 @@ useEffect(() => {
   }
 }
 
-  if (count === 0) {
+  if (isEmpty) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="max-w-sm mx-auto px-4 text-center">
@@ -323,8 +373,9 @@ useEffect(() => {
         )}
 
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>
+          <div role="alert" className="mb-6 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>
         )}
+        {!error && <EndedOfferNotice className="mb-6" />}
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
           {/* ── Form ─────────────────────────────────────────────────────── */}
@@ -480,6 +531,29 @@ useEffect(() => {
                       )}
                     </span>
                     <span className="font-semibold flex-shrink-0">{t("common.money", { amount: formatMoney(product.pricePerCarton * quantity) })}</span>
+                  </div>
+                ))}
+                {bundleLines.map(({ bundle, entry }) => (
+                  <div key={bundle.id} className="text-xs rounded-lg border border-[#1B4D2E]/20 bg-white px-2.5 py-2">
+                    <div className="flex justify-between gap-3">
+                      <span className="font-semibold text-[#111111] leading-snug">
+                        {pick(bundle.name_en, bundle.name_ar)}
+                        <span className="text-gray-400 font-normal"> × {entry.qty}</span>
+                      </span>
+                      <span className="font-semibold flex-shrink-0">{t("common.money", { amount: formatMoney(bundle.customer_pays * entry.qty) })}</span>
+                    </div>
+                    <ul className="mt-1 space-y-0.5 text-gray-500">
+                      {[...bundle.items]
+                        .sort((a, b) => (a.role === "free" ? 1 : 0) - (b.role === "free" ? 1 : 0))
+                        .map((i) => (
+                          <li key={`${i.role}-${i.product_id}`} className="flex justify-between gap-3">
+                            <span className="truncate">
+                              {pick(i.name_en, i.name_ar)} × {i.cartons * entry.qty}
+                            </span>
+                            {i.role === "free" && <span className="font-bold text-[#177A41] flex-shrink-0">{t("promo.free")}</span>}
+                          </li>
+                        ))}
+                    </ul>
                   </div>
                 ))}
               </div>
