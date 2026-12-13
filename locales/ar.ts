@@ -627,7 +627,7 @@ const ar: Messages = {
   "promo.imageMissing": "لا توجد صورة",
 
   "promo.loginToSee": "سجّل الدخول لمعرفة سعر العرض",
-  "promo.unavailable": "العرض ده مبقاش متاح",
+  "promo.unavailable": "العرض لم يعد متاحًا",
 };
 
 export default ar;

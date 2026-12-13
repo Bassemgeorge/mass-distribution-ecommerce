@@ -55,7 +55,7 @@ const emptyForm: FormState = {
 };
 
 function CheckoutContent() {
-  const { items, total, count, clear, vatTotal, totalInclVat, bundleLines, isEmpty, dropEndedBundles } = useCart();
+  const { items, total, count, clear, vatTotal, totalInclVat, bundleLines, isEmpty, dropEndedBundles, removeBundle } = useCart();
   useVerifyCartBundles();
   const { user } = useAuth();
   const { companies, activeCompany, setActiveCompanyId } = useActiveCompany();
@@ -266,16 +266,12 @@ useEffect(() => {
       });
       if (bundleErr) {
         console.error("[checkout] add_bundle_to_order failed", bundle.id, bundleErr.message);
-        // Stop here: no payment is started for an order that is missing its bundle.
-        // NOTE: the order row already exists and customers cannot cancel it (only admins can change
-        // orders.status), so it stays pending/unpaid for staff to cancel.
-        // Drop the bundle from the cart if it has ended, so a retry doesn't hit the same error
-        fetch("/api/promo", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data: { bundles?: { id: string }[] } | null) => {
-            if (data?.bundles) dropEndedBundles(data.bundles.map((b) => b.id));
-          })
-          .catch(() => {});
+        // Stop before any payment step: cancel the order just created (own order, pending, < 30 min).
+        // If the cancel itself fails, the order stays pending/unpaid for staff to cancel.
+        const { error: cancelErr } = await supabase.rpc("cancel_my_pending_order", { p_order: order.id });
+        if (cancelErr) console.error("[checkout] cancel_my_pending_order failed", order.id, cancelErr.message);
+        // Take the bundle out of the cart so the customer can place the order again
+        removeBundle(bundle.id);
         throw new Error(t("promo.unavailable"));
       }
     }
