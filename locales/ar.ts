@@ -623,9 +623,11 @@ const ar: Messages = {
   "promo.bundle": "عرض",
   "promo.bundleTimes": "العرض × {n}",
   "promo.cartonsEach": "{cartons} كرتونة",
-  "promo.errAdd": "مقدرناش نضيف العرض \"{bundle}\" لطلبك، ومفيش أي دفع اتعمل. جرّب تاني أو كلّمنا على واتساب.",
   "promo.errCheck": "مقدرناش نتأكد من العروض دلوقتي. جرّب تاني.",
   "promo.imageMissing": "لا توجد صورة",
+
+  "promo.loginToSee": "سجّل الدخول لمعرفة سعر العرض",
+  "promo.unavailable": "العرض ده مبقاش متاح",
 };
 
 export default ar;

@@ -628,9 +628,11 @@ const en = {
   "promo.bundle": "Bundle",
   "promo.bundleTimes": "Bundle × {n}",
   "promo.cartonsEach": "{cartons} ctn",
-  "promo.errAdd": "We couldn't add the offer \"{bundle}\" to your order, so no payment was taken. Please try again or contact us on WhatsApp.",
   "promo.errCheck": "We couldn't check the offers right now. Please try again.",
   "promo.imageMissing": "No image",
+
+  "promo.loginToSee": "Log in to see the bundle price",
+  "promo.unavailable": "This offer is no longer available",
 };
 
 export default en;

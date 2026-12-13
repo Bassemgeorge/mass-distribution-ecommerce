@@ -266,8 +266,17 @@ useEffect(() => {
       });
       if (bundleErr) {
         console.error("[checkout] add_bundle_to_order failed", bundle.id, bundleErr.message);
-        // Stop here: no payment is started for an order that is missing its bundle
-        throw new Error(t("promo.errAdd", { bundle: pick(bundle.name_en, bundle.name_ar) }));
+        // Stop here: no payment is started for an order that is missing its bundle.
+        // NOTE: the order row already exists and customers cannot cancel it (only admins can change
+        // orders.status), so it stays pending/unpaid for staff to cancel.
+        // Drop the bundle from the cart if it has ended, so a retry doesn't hit the same error
+        fetch("/api/promo", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data: { bundles?: { id: string }[] } | null) => {
+            if (data?.bundles) dropEndedBundles(data.bundles.map((b) => b.id));
+          })
+          .catch(() => {});
+        throw new Error(t("promo.unavailable"));
       }
     }
 

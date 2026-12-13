@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import Link from "next/link";
+import { Check, Lock, ShoppingCart } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCart } from "@/lib/cartStore";
 import { formatMoney } from "@/lib/catalog-labels";
@@ -21,6 +23,9 @@ import BundleQtyStepper from "./BundleQtyStepper";
 export default function BundleCard({ bundle }: { bundle: PromoBundle }) {
   const { t, pick } = useLanguage();
   const { addBundle } = useCart();
+  // Same rule as the catalog: prices and ordering are for logged-in customers only
+  const { user, loading: authLoading } = useAuth();
+  const showPrices = !!user;
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -61,7 +66,7 @@ export default function BundleCard({ bundle }: { bundle: PromoBundle }) {
             ? `${t("promo.buy", { cartons: paid[0].cartons })} · ${itemName(paid[0])}`
             : paid.map((i) => `${itemName(i)} ×${i.cartons}`).join(" + ")}
         </h3>
-        {paid.map((i) => (
+        {showPrices && paid.map((i) => (
           <p key={i.product_id} className="mt-1 text-[13px] text-gray-500">
             {paid.length > 1 && <span className="font-medium text-gray-600">{itemName(i)}: </span>}
             {t("promo.priceLine", { carton: formatMoney(i.carton_price), piece: formatMoney(i.price) })}
@@ -78,48 +83,67 @@ export default function BundleCard({ bundle }: { bundle: PromoBundle }) {
                 {t("promo.get", { cartons: i.cartons })} · {itemName(i)}
               </p>
               <p className="mt-0.5 text-[13px] font-semibold text-[#177A41]">
-                {t("promo.freeWorth", { amount: formatMoney(i.cartons * i.carton_price) })}
+                {showPrices ? t("promo.freeWorth", { amount: formatMoney(i.cartons * i.carton_price) }) : t("promo.free")}
               </p>
             </div>
           ))}
         </div>
       )}
 
-      {/* Price summary */}
-      <div className="mt-auto pt-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-gray-500">{t("promo.youPay")}</p>
-            <p className="mt-1 font-grotesk text-[26px] font-bold leading-none text-[#111111]">{money(bundle.customer_pays)}</p>
+      {authLoading ? (
+        <div className="mt-auto pt-5 space-y-3" aria-hidden="true">
+          <div className="h-12 rounded-lg bg-gray-100 animate-pulse" />
+          <div className="h-[46px] rounded-xl bg-gray-100 animate-pulse" />
+        </div>
+      ) : !showPrices ? (
+        <div className="mt-auto pt-5">
+          <Link
+            href={`/account/login?next=${encodeURIComponent("/offers")}`}
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D2E] px-4 text-sm font-bold text-white hover:bg-[#163d24] transition-colors"
+          >
+            <Lock size={16} aria-hidden="true" />
+            {t("promo.loginToSee")}
+          </Link>
+        </div>
+      ) : (
+        <>
+        {/* Price summary */}
+        <div className="mt-auto pt-5">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-gray-500">{t("promo.youPay")}</p>
+              <p className="mt-1 font-grotesk text-[26px] font-bold leading-none text-[#111111]">{money(bundle.customer_pays)}</p>
+            </div>
+            <div className="text-end">
+              <p className="text-xs font-medium text-gray-500">{t("promo.worth")}</p>
+              <p className="mt-1 text-sm text-gray-500 line-through">{money(bundleWorth(bundle))}</p>
+            </div>
           </div>
-          <div className="text-end">
-            <p className="text-xs font-medium text-gray-500">{t("promo.worth")}</p>
-            <p className="mt-1 text-sm text-gray-500 line-through">{money(bundleWorth(bundle))}</p>
+          <div className="mt-3 flex items-baseline justify-between gap-2 rounded-lg bg-[#EAF4EE] px-3 py-2 text-[#177A41]">
+            <span className="text-sm font-semibold">{t("promo.youSave")}</span>
+            <span className="font-grotesk font-bold">
+              {money(bundleSaving(bundle))} <span className="text-sm">({bundleSavingPct(bundle)}%)</span>
+            </span>
           </div>
         </div>
-        <div className="mt-3 flex items-baseline justify-between gap-2 rounded-lg bg-[#EAF4EE] px-3 py-2 text-[#177A41]">
-          <span className="text-sm font-semibold">{t("promo.youSave")}</span>
-          <span className="font-grotesk font-bold">
-            {money(bundleSaving(bundle))} <span className="text-sm">({bundleSavingPct(bundle)}%)</span>
-          </span>
-        </div>
-      </div>
 
-      {/* Quantity + add */}
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="text-sm text-gray-600">{t("promo.qty")}</span>
-        <BundleQtyStepper value={qty} onChange={(n) => setQty(clampBundleQty(n))} label={`${t("promo.qty")}: ${bundleName}`} />
-      </div>
-      <button
-        type="button"
-        onClick={add}
-        aria-label={`${t("promo.addToCart")}: ${bundleName}`}
-        className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D2E] px-4 text-sm font-bold text-white hover:bg-[#163d24] transition-colors"
-      >
-        {added ? <Check size={17} aria-hidden="true" /> : <ShoppingCart size={17} aria-hidden="true" />}
-        {added ? t("promo.added") : t("promo.addToCart")}
-      </button>
-      <span className="sr-only" role="status">{added ? t("promo.added") : ""}</span>
+        {/* Quantity + add */}
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="text-sm text-gray-600">{t("promo.qty")}</span>
+          <BundleQtyStepper value={qty} onChange={(n) => setQty(clampBundleQty(n))} label={`${t("promo.qty")}: ${bundleName}`} />
+        </div>
+        <button
+          type="button"
+          onClick={add}
+          aria-label={`${t("promo.addToCart")}: ${bundleName}`}
+          className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D2E] px-4 text-sm font-bold text-white hover:bg-[#163d24] transition-colors"
+        >
+          {added ? <Check size={17} aria-hidden="true" /> : <ShoppingCart size={17} aria-hidden="true" />}
+          {added ? t("promo.added") : t("promo.addToCart")}
+        </button>
+        <span className="sr-only" role="status">{added ? t("promo.added") : ""}</span>
+        </>
+      )}
     </article>
   );
 }
