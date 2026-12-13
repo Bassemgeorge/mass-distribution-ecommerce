@@ -170,3 +170,6 @@ export function groupOrderLines<T extends OrderLineLike>(items: T[]): OrderLineG
 
 /** Columns to add to an order_items select so lines can be grouped by bundle. */
 export const ORDER_ITEM_BUNDLE_COLUMNS = "bundle_id, bundle_role, list_price, promo_bundles ( id, name_en, name_ar, badge_en, badge_ar )";
+
+/** Session cookie set when the visitor closes the offer bar ("0" = hidden for this browser session). */
+export const PROMO_BAR_COOKIE = "md_promo_bar";

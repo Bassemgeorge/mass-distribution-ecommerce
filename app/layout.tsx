@@ -8,7 +8,12 @@ import Footer from "@/components/Footer";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import AnalyticsBridge from "@/components/AnalyticsBridge";
 import Script from "next/script";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Space_Grotesk } from "next/font/google";
+import { cookies } from "next/headers";
+import { PromoProvider } from "@/context/PromoContext";
+import AnnouncementBar from "@/components/promo/AnnouncementBar";
+import { PROMO_BAR_COOKIE } from "@/lib/promo-types";
+import { getLiveBundles } from "@/lib/promo";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { getServerLang } from "@/lib/lang-server";
 import { getCategoryNamesAr } from "@/lib/catalog";
@@ -17,6 +22,14 @@ const arabicFont = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-arabic",
+  display: "swap",
+});
+
+// Countdown 2027 campaign: Latin headings and numbers
+const groteskFont = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -37,20 +50,30 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [lang, categoriesAr] = await Promise.all([getServerLang(), getCategoryNamesAr()]);
+  const [lang, categoriesAr, bundles, cookieStore] = await Promise.all([
+    getServerLang(),
+    getCategoryNamesAr(),
+    getLiveBundles(),
+    cookies(),
+  ]);
+  // The offer bar can be dismissed for the browser session (session cookie, so no flash on reload)
+  const promoBarDismissed = cookieStore.get(PROMO_BAR_COOKIE)?.value === "0";
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`h-full ${arabicFont.variable}`}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`h-full ${arabicFont.variable} ${groteskFont.variable}`}>
       <body className="min-h-full flex flex-col bg-white text-[#111111] font-sans">
         <LanguageProvider initialLang={lang} categoriesAr={categoriesAr}>
+        <PromoProvider bundles={bundles}>
         <AuthProvider>
           <ActiveCompanyProvider>
             <CartProvider>
+              {!promoBarDismissed && <AnnouncementBar />}
               <Navbar />
               <main className="flex-1">{children}</main>
               <Footer />
             </CartProvider>
           </ActiveCompanyProvider>
         </AuthProvider>
+        </PromoProvider>
         </LanguageProvider>
         <SiteAnalytics />
         <AnalyticsBridge />

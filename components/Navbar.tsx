@@ -13,10 +13,13 @@ import { displayEmail } from "@/lib/identity";
 import { isSourcingStaffPath } from "@/lib/sourcing";
 import LanguageToggle from "@/components/LanguageToggle";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePromo } from "@/context/PromoContext";
+import { OFFERS_PATH } from "@/lib/promo-types";
 
 export default function Navbar() {
   const { count } = useCart();
   const { t } = useLanguage();
+  const { live: promoLive } = usePromo();
   const { user, signOut } = useAuth();
   const { activeCompany, companies } = useActiveCompany();
   const visibleEmail = displayEmail(user?.email);
@@ -48,9 +51,11 @@ export default function Navbar() {
   
   if (pathname.startsWith("/admin") || isSourcingStaffPath(pathname)) return null;
 
-  const links = [
+  const links: { href: string; label: string; dot?: boolean }[] = [
     { href: "/", label: t("nav.home") },
     { href: "/products", label: t("nav.products") },
+    // Countdown 2027: only while bundles are live, with a small green dot
+    ...(promoLive ? [{ href: OFFERS_PATH, label: t("nav.offers"), dot: true }] : []),
     { href: "/about", label: t("nav.about") },
     { href: "/contact", label: t("nav.contact") },
   ];
@@ -74,9 +79,10 @@ export default function Navbar() {
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-8">
-          {links.map(({ href, label }) => (
-            <Link key={href} href={href} className="text-white/70 hover:text-white text-sm font-medium transition-colors">
+          {links.map(({ href, label, dot }) => (
+            <Link key={href} href={href} className="relative inline-flex items-center gap-1.5 text-white/70 hover:text-white text-sm font-medium transition-colors">
               {label}
+              {dot && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#3AE18B]" />}
             </Link>
           ))}
         </nav>
@@ -166,14 +172,15 @@ export default function Navbar() {
       {/* Mobile menu */}
       {open && (
         <div className="md:hidden bg-[#111111] border-t border-white/10 px-4 py-4 flex flex-col gap-1">
-          {links.map(({ href, label }) => (
+          {links.map(({ href, label, dot }) => (
             <Link
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className="text-white/70 hover:text-white font-medium py-2.5 border-b border-white/10 transition-colors"
+              className="text-white/70 hover:text-white font-medium py-2.5 border-b border-white/10 transition-colors flex items-center gap-2"
             >
               {label}
+              {dot && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#3AE18B]" />}
             </Link>
           ))}
 
