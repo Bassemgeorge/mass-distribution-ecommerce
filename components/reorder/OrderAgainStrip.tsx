@@ -16,7 +16,7 @@ import { formatAmount } from "@/lib/catalog-labels";
 
 interface RecentOrder {
   id: string;
-  order_items: { product_id: number | null; quantity: number }[];
+  order_items: { product_id: number | null; quantity: number; bundle_role: string | null }[];
 }
 
 /** "Order again" strip: frequent products from the customer's last 3 orders. Hidden for guests / no orders. */
@@ -41,7 +41,7 @@ export default function OrderAgainStrip() {
     (async () => {
       const { data } = await supabase
         .from("orders")
-        .select("id, order_items(product_id, quantity)")
+        .select("id, order_items(product_id, quantity, bundle_role)")
         .in("customer_id", companyIdsKey.split(","))
         .neq("status", "cancelled")
         .is("sourcing_request_id", null)
@@ -55,7 +55,8 @@ export default function OrderAgainStrip() {
       for (const o of orders) {
         const seen = new Set<number>();
         for (const it of o.order_items ?? []) {
-          if (it.product_id == null) continue;
+          // Free cartons from year-end bundles were gifts, not purchases
+          if (it.product_id == null || it.bundle_role === "free") continue;
           const s = score.get(it.product_id) ?? { orders: 0, qty: 0 };
           if (!seen.has(it.product_id)) s.orders += 1;
           s.qty += it.quantity;

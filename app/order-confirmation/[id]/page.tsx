@@ -8,11 +8,12 @@ import { CreditStatusNote, CreditStatusPill } from "@/components/CreditStatus";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatMoney } from "@/lib/catalog-labels";
 import { ReorderButton, useReorder } from "@/components/reorder/useReorder";
+import { groupOrderLines, ORDER_ITEM_BUNDLE_COLUMNS, type OrderLineLike } from "@/lib/promo-types";
 
 const CREDIT_POLL_MS = 10_000;
 const CREDIT_POLL_MAX = 12; // 2 minutes
 
-interface OrderItem {
+interface OrderItem extends OrderLineLike {
   product_name: string;
   quantity: number;
   unit_price: number;
@@ -51,7 +52,7 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
         .select(`
           id, status, total, vat_amount, total_incl_vat, notes, created_at, payment_method, credit_status,
           customers ( name, business_name, phone, address ),
-          order_items ( product_name, quantity, unit_price, subtotal, vat_rate, products ( name_en, name_ar ) )
+          order_items ( product_name, quantity, unit_price, subtotal, vat_rate, products ( name_en, name_ar ), ${ORDER_ITEM_BUNDLE_COLUMNS} )
         `)
         .eq("id", id)
         .single();
@@ -163,17 +164,42 @@ export default function OrderConfirmationPage({ params }: { params: Promise<{ id
             <Package size={15} className="text-[#1B4D2E]" /> {t("order.items")}
           </h2>
           <div className="space-y-2.5 mb-4">
-            {order.order_items.map((item, i) => (
-              <div key={i} className="flex justify-between items-start text-sm">
-                <div className="flex-1 me-4">
-                  <p className="font-medium text-[#111111] leading-snug">{pick(item.products?.name_en || item.product_name, item.products?.name_ar)}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {item.quantity} × {money(item.unit_price)}
-                  </p>
+            {groupOrderLines(order.order_items).map((group, gi) => {
+              const line = (item: OrderItem, i: number) => (
+                <div key={i} className="flex justify-between items-start text-sm">
+                  <div className="flex-1 me-4">
+                    <p className="font-medium text-[#111111] leading-snug">
+                      {pick(item.products?.name_en || item.product_name, item.products?.name_ar)}
+                      {item.bundle_role === "free" && (
+                        <span className="ms-2 rounded bg-[#EAF4EE] px-1.5 py-0.5 text-[11px] font-bold text-[#177A41]">{t("promo.free")}</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {item.quantity} ×{" "}
+                      {item.bundle_role === "free" && item.list_price != null && (
+                        <span className="line-through me-1">{money(item.list_price)}</span>
+                      )}
+                      {money(item.unit_price)}
+                    </p>
+                  </div>
+                  <p className="font-semibold text-[#111111] flex-shrink-0">{money(item.subtotal)}</p>
                 </div>
-                <p className="font-semibold text-[#111111] flex-shrink-0">{money(item.subtotal)}</p>
-              </div>
-            ))}
+              );
+              if (group.kind === "item") return line(group.item, gi);
+              return (
+                <div key={`b-${group.bundleId}`} className="rounded-xl border border-[#1B4D2E]/20 p-3 space-y-2">
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#177A41]">
+                    {t("promo.bundle")}: {group.bundle ? pick(group.bundle.name_en, group.bundle.name_ar) : group.bundleId}
+                    {group.bundle && (group.bundle.badge_en || group.bundle.badge_ar) && (
+                      <span className="rounded-full bg-[#1B4D2E] px-2 py-0.5 text-[10px] font-bold text-white">
+                        {pick(group.bundle.badge_en ?? "", group.bundle.badge_ar)}
+                      </span>
+                    )}
+                  </p>
+                  {group.lines.map(line)}
+                </div>
+              );
+            })}
           </div>
           <div className="border-t border-gray-200 pt-3 space-y-2 text-sm">
             <div className="flex justify-between text-gray-500">

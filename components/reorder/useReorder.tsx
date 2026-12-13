@@ -9,6 +9,8 @@ import { DbProduct, toProduct } from "@/lib/db";
 import { setOrderVia } from "@/lib/source";
 import { track } from "@/lib/track";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePromo } from "@/context/PromoContext";
+import { clampBundleQty } from "@/lib/promo-types";
 
 const NOTICE_KEY = "md_reorder_notice";
 
@@ -22,7 +24,7 @@ interface OrderRow {
   id: string;
   status: string;
   sourcing_request_id: string | null;
-  order_items: { product_id: number | null; quantity: number; product_name: string }[];
+  order_items: { product_id: number | null; quantity: number; product_name: string; bundle_id: string | null; bundle_role: string | null }[];
 }
 
 function isAvailable(p: DbProduct) {
@@ -73,7 +75,8 @@ type Via = "reorder" | "reorder_email";
  * Unavailable and special-order items are skipped.
  */
 export function useReorder() {
-  const { items, add, update, clear } = useCart();
+  const { items, bundleLines, add, update, clear, addBundle } = useCart();
+  const { byId: liveBundles } = usePromo();
   const router = useRouter();
   const { t } = useLanguage();
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
@@ -87,7 +90,7 @@ export function useReorder() {
 
     const { data } = await supabase
       .from("orders")
-      .select("id, status, sourcing_request_id, order_items(product_id, quantity, product_name)")
+      .select("id, status, sourcing_request_id, order_items(product_id, quantity, product_name, bundle_id, bundle_role)")
       .eq("id", orderId)
       .maybeSingle();
     const order = data as OrderRow | null;
@@ -97,10 +100,20 @@ export function useReorder() {
       return false;
     }
 
+    // Year-end bundle lines come back as the bundle (if it is still live), never as loose cartons —
+    // otherwise free cartons would be re-added at full price.
+    const bundlesWanted = new Map<string, number>();
+    for (const it of order.order_items ?? []) {
+      if (!it.bundle_id || it.bundle_role !== "paid" || bundlesWanted.has(it.bundle_id)) continue;
+      const live = liveBundles.get(it.bundle_id);
+      const perBundle = live?.items.find((i) => i.role === "paid" && i.product_id === it.product_id)?.cartons;
+      if (live && perBundle) bundlesWanted.set(it.bundle_id, clampBundleQty(it.quantity / perBundle));
+    }
+
     // Combine repeated lines of the same product
     const wanted = new Map<number, { quantity: number; name: string }>();
     for (const it of order.order_items ?? []) {
-      if (it.product_id == null) continue;
+      if (it.product_id == null || it.bundle_id) continue;
       const prev = wanted.get(it.product_id);
       wanted.set(it.product_id, { quantity: (prev?.quantity ?? 0) + it.quantity, name: prev?.name ?? it.product_name });
     }
@@ -127,7 +140,7 @@ export function useReorder() {
       toAdd.push({ product: toProduct(p), quantity: w.quantity });
     }
 
-    if (toAdd.length === 0) {
+    if (toAdd.length === 0 && bundlesWanted.size === 0) {
       setBusyOrder(null);
       setMessage({ skipped, special });
       return false;
@@ -139,9 +152,10 @@ export function useReorder() {
       add(product);
       update(product.id, existing + quantity);
     }
+    for (const [bundleId, qty] of bundlesWanted) addBundle(bundleId, qty);
 
     setOrderVia(via);
-    track("reorder_click", { order_ref: order.id.slice(0, 8).toUpperCase(), items: toAdd.length });
+    track("reorder_click", { order_ref: order.id.slice(0, 8).toUpperCase(), items: toAdd.length + bundlesWanted.size });
     if (skipped.length || special) saveReorderNotice({ skipped, special });
     router.push("/cart");
     return true;
@@ -149,7 +163,7 @@ export function useReorder() {
 
   /** Starts a reorder; asks "add or replace?" first when the cart already has items. */
   function startReorder(orderId: string, via: Via = "reorder") {
-    if (items.length > 0) setAsk({ orderId, via });
+    if (items.length > 0 || bundleLines.length > 0) setAsk({ orderId, via });
     else run(orderId, via, "add");
   }
 

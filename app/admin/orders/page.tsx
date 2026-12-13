@@ -15,6 +15,7 @@ import {
   useToast,
 } from "@/components/admin/FollowUpUI";
 import { timeAgo } from "@/lib/followups";
+import { groupOrderLines, ORDER_ITEM_BUNDLE_COLUMNS, type OrderLineLike } from "@/lib/promo-types";
 
 const PAYMENT_COLORS: Record<string, string> = {
   unpaid: "bg-gray-50 text-gray-600 border-gray-200",
@@ -38,7 +39,7 @@ const FILTERS = [
   "payment_failed",
 ];
 
-interface OrderItem {
+interface OrderItem extends OrderLineLike {
   id: string;
   product_name: string;
   quantity: number;
@@ -215,7 +216,7 @@ export default function AdminOrdersPage() {
 
     const { data, error } = await supabase
       .from("order_items")
-      .select("id, product_name, quantity, unit_price, subtotal")
+      .select(`id, product_name, quantity, unit_price, subtotal, ${ORDER_ITEM_BUNDLE_COLUMNS}`)
       .eq("order_id", order.id);
 
     if (error) {
@@ -225,7 +226,7 @@ export default function AdminOrdersPage() {
       return;
     }
 
-    const items = (data as OrderItem[]) ?? [];
+    const items = (data as unknown as OrderItem[]) ?? [];
 
     setOrders((prev) =>
       prev.map((o) => (o.id === order.id ? { ...o, items } : o))
@@ -614,22 +615,43 @@ export default function AdminOrdersPage() {
                     </thead>
 
                     <tbody className="divide-y divide-gray-50">
-                      {modal.items.map((item) => (
-                        <tr key={item.id}>
-                          <td className="py-2.5 font-medium text-[#111111] pr-4">
-                            {item.product_name}
-                          </td>
-                          <td className="py-2.5 text-right text-gray-500">
-                            {item.quantity}
-                          </td>
-                          <td className="py-2.5 text-right text-gray-500">
-                            {formatMoney(item.unit_price)}
-                          </td>
-                          <td className="py-2.5 text-right font-bold">
-                            {formatMoney(item.subtotal)}
-                          </td>
-                        </tr>
-                      ))}
+                      {groupOrderLines(modal.items).flatMap((group) => {
+                        const row = (item: OrderItem, inBundle: boolean) => (
+                          <tr key={item.id}>
+                            <td className={`py-2.5 font-medium text-[#111111] pr-4 ${inBundle ? "pl-4" : ""}`}>
+                              {item.product_name}
+                              {item.bundle_role === "free" && (
+                                <span className="ml-2 rounded bg-[#EAF4EE] px-1.5 py-0.5 text-[11px] font-bold text-[#177A41]">FREE</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 text-right text-gray-500">
+                              {item.quantity}
+                            </td>
+                            <td className="py-2.5 text-right text-gray-500">
+                              {item.bundle_id && item.list_price != null && item.list_price !== item.unit_price && (
+                                <span className="line-through mr-1 text-gray-400">{formatMoney(item.list_price)}</span>
+                              )}
+                              {formatMoney(item.unit_price)}
+                            </td>
+                            <td className="py-2.5 text-right font-bold">
+                              {formatMoney(item.subtotal)}
+                            </td>
+                          </tr>
+                        );
+                        if (group.kind === "item") return [row(group.item, false)];
+                        return [
+                          <tr key={`b-${group.bundleId}`}>
+                            <td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-[#177A41]">
+                              Bundle {group.bundleId}
+                              {group.bundle ? ` · ${group.bundle.name_en}` : ""}
+                              {group.bundle?.badge_en && (
+                                <span className="ml-2 rounded-full bg-[#1B4D2E] px-2 py-0.5 text-[10px] font-bold text-white">{group.bundle.badge_en}</span>
+                              )}
+                            </td>
+                          </tr>,
+                          ...group.lines.map((item) => row(item, true)),
+                        ];
+                      })}
                     </tbody>
 
                     <tfoot>

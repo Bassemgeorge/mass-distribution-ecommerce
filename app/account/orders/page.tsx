@@ -12,8 +12,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import type { MessageKey } from "@/locales/en";
 import { formatAmount } from "@/lib/catalog-labels";
 import { ReorderButton, useReorder } from "@/components/reorder/useReorder";
+import { groupOrderLines, ORDER_ITEM_BUNDLE_COLUMNS, type OrderLineLike } from "@/lib/promo-types";
 
-interface OrderItem {
+interface OrderItem extends OrderLineLike {
   id: string;
   product_name: string;
   quantity: number;
@@ -117,7 +118,7 @@ export default function OrdersPage() {
     setLoadingItems(orderId);
     const { data, error } = await supabase
       .from("order_items")
-      .select("id, product_name, quantity, unit_price, subtotal, products ( name_en, name_ar )")
+      .select(`id, product_name, quantity, unit_price, subtotal, products ( name_en, name_ar ), ${ORDER_ITEM_BUNDLE_COLUMNS}`)
       .eq("order_id", orderId);
     if (error) {
       console.error("Failed to fetch order items:", error);
@@ -276,14 +277,40 @@ export default function OrdersPage() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                              {order.order_items.map((item) => (
-                                <tr key={item.id}>
-                                  <td className="py-2.5 text-[#111111] font-medium pe-4">{pick(item.products?.name_en || item.product_name, item.products?.name_ar)}</td>
-                                  <td className="py-2.5 text-end text-gray-500">{item.quantity}</td>
-                                  <td className="py-2.5 text-end text-gray-500">{money(item.unit_price)}</td>
-                                  <td className="py-2.5 text-end font-semibold text-[#111111]">{money(item.subtotal)}</td>
-                                </tr>
-                              ))}
+                              {groupOrderLines(order.order_items).flatMap((group) => {
+                                const row = (item: OrderItem, inBundle: boolean) => (
+                                  <tr key={item.id}>
+                                    <td className={`py-2.5 text-[#111111] font-medium pe-4 ${inBundle ? "ps-4" : ""}`}>
+                                      {pick(item.products?.name_en || item.product_name, item.products?.name_ar)}
+                                      {item.bundle_role === "free" && (
+                                        <span className="ms-2 rounded bg-[#EAF4EE] px-1.5 py-0.5 text-[11px] font-bold text-[#177A41]">{t("promo.free")}</span>
+                                      )}
+                                    </td>
+                                    <td className="py-2.5 text-end text-gray-500">{item.quantity}</td>
+                                    <td className="py-2.5 text-end text-gray-500">
+                                      {item.bundle_role === "free" && item.list_price != null && (
+                                        <span className="line-through me-1">{money(item.list_price)}</span>
+                                      )}
+                                      {money(item.unit_price)}
+                                    </td>
+                                    <td className="py-2.5 text-end font-semibold text-[#111111]">{money(item.subtotal)}</td>
+                                  </tr>
+                                );
+                                if (group.kind === "item") return [row(group.item, false)];
+                                return [
+                                  <tr key={`b-${group.bundleId}`}>
+                                    <td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-[#177A41]">
+                                      {t("promo.bundle")}: {group.bundle ? pick(group.bundle.name_en, group.bundle.name_ar) : group.bundleId}
+                                      {group.bundle && (group.bundle.badge_en || group.bundle.badge_ar) && (
+                                        <span className="ms-2 rounded-full bg-[#1B4D2E] px-2 py-0.5 text-[10px] font-bold text-white">
+                                          {pick(group.bundle.badge_en ?? "", group.bundle.badge_ar)}
+                                        </span>
+                                      )}
+                                    </td>
+                                  </tr>,
+                                  ...group.lines.map((item) => row(item, true)),
+                                ];
+                              })}
                             </tbody>
                             <tfoot>
                               <tr className="border-t border-gray-200">

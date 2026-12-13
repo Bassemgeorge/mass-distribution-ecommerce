@@ -138,7 +138,8 @@ export interface OrderLineLike {
   bundle_id?: string | null;
   bundle_role?: BundleRole | null;
   list_price?: number | null;
-  promo_bundles?: BundleRef | null;
+  /** Many-to-one embed: an object at runtime (typed as an array by the untyped client) */
+  promo_bundles?: BundleRef | BundleRef[] | null;
 }
 
 export type OrderLineGroup<T> =
@@ -156,7 +157,8 @@ export function groupOrderLines<T extends OrderLineLike>(items: T[]): OrderLineG
     }
     let g = byBundle.get(item.bundle_id);
     if (!g) {
-      g = { kind: "bundle", bundleId: item.bundle_id, bundle: item.promo_bundles ?? null, lines: [] };
+      const ref = Array.isArray(item.promo_bundles) ? item.promo_bundles[0] : item.promo_bundles;
+      g = { kind: "bundle", bundleId: item.bundle_id, bundle: ref ?? null, lines: [] };
       byBundle.set(item.bundle_id, g);
       out.push(g);
     }
