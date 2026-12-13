@@ -69,7 +69,7 @@ type CartAction =
   | { type: "PRUNE_BUNDLES"; liveIds: Set<string> }
   | { type: "DISMISS_ENDED" }
   | { type: "CLEAR" }
-  | { type: "HYDRATE"; items: CartItem[]; bundles: BundleCartEntry[] };
+  | { type: "HYDRATE"; items: CartItem[]; bundles: BundleCartEntry[]; endedNotice: boolean };
 
 function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
@@ -132,14 +132,24 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, items: [], bundles: [] };
     case "HYDRATE":
       // Nothing saved: keep the same arrays so the persist effect doesn't run again
-      if (action.items.length === 0 && action.bundles.length === 0) return { ...state, hydrated: true };
-      return { ...state, items: action.items, bundles: action.bundles, hydrated: true };
+      if (action.items.length === 0 && action.bundles.length === 0) {
+        return { ...state, hydrated: true, endedNotice: state.endedNotice || action.endedNotice };
+      }
+      return {
+        ...state,
+        items: action.items,
+        bundles: action.bundles,
+        hydrated: true,
+        endedNotice: state.endedNotice || action.endedNotice,
+      };
     default:
       return state;
   }
 }
 
 const STORAGE_KEY = "mass_dist_cart";
+/** Kept for the browser session until the shopper has seen/closed the "offer ended" notice */
+const ENDED_NOTICE_KEY = "md_offer_ended";
 
 /**
  * Storage format: one array. Product lines are `{ product, quantity }` (unchanged, so carts saved
@@ -203,12 +213,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Hydrate from localStorage on mount
   useEffect(() => {
     let saved: ReturnType<typeof parseStoredCart> = { items: [], bundles: [] };
+    let endedNotice = false;
     try {
       saved = parseStoredCart(localStorage.getItem(STORAGE_KEY));
     } catch {
       // ignore corrupt storage
     }
-    dispatch({ type: "HYDRATE", ...saved });
+    try {
+      endedNotice = sessionStorage.getItem(ENDED_NOTICE_KEY) === "1";
+    } catch {
+      // storage blocked
+    }
+    dispatch({ type: "HYDRATE", ...saved, endedNotice });
   }, []);
 
   // Bundles whose offer is no longer live are removed, with a notice ("This offer has ended")
@@ -216,6 +232,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!state.hydrated) return;
     dispatch({ type: "PRUNE_BUNDLES", liveIds: new Set(liveBundles.keys()) });
   }, [state.hydrated, state.bundles, liveBundles]);
+
+  // The notice survives page loads until it is closed (bundles may be removed on a page that doesn't show it)
+  useEffect(() => {
+    if (!state.hydrated) return;
+    try {
+      if (state.endedNotice) sessionStorage.setItem(ENDED_NOTICE_KEY, "1");
+      else sessionStorage.removeItem(ENDED_NOTICE_KEY);
+    } catch {
+      // storage blocked
+    }
+  }, [state.hydrated, state.endedNotice]);
 
   // Persist to localStorage on every change
   const firstPersist = useRef(true);

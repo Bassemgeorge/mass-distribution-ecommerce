@@ -45,7 +45,7 @@ export default function CountdownHero() {
           </span>
         </div>
 
-        <div className="flex-1 grid gap-7 md:gap-10 md:grid-cols-[1.2fr_1fr] items-center pt-7 md:pt-10">
+        <div className="flex-1 grid gap-7 md:gap-10 lg:grid-cols-[1.2fr_1fr] items-center pt-7 md:pt-10">
           {/* Copy + buttons */}
           <div>
             <p className="text-sm md:text-base font-semibold text-[#3AE18B]">{t("promo.eyebrow")}</p>
