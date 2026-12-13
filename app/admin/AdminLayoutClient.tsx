@@ -17,6 +17,7 @@ import {
   Upload,
   PhoneCall,
   PackageSearch,
+  Megaphone,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { STAFF_ROLES, StaffInfo, StaffRole, StaffRoleProvider, canAccess, homeFor, roleLabel } from "@/context/StaffRoleContext";
@@ -30,6 +31,7 @@ const NAV = [
   { href: "/admin/import-prices", label: "Import Prices", icon: Upload },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
+  { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
 ];
 
 export default function AdminLayoutClient({
