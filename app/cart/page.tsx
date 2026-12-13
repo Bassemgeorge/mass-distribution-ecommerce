@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { useCart } from "@/lib/cartStore";
+import { useCart, useVerifyCartBundles } from "@/lib/cartStore";
+import CartBundleGroup from "@/components/promo/CartBundleGroup";
+import EndedOfferNotice from "@/components/promo/EndedOfferNotice";
 import { Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import ProductImage from "@/components/ProductImage";
 import { useCartAvailability } from "@/components/ProductAvailability";
@@ -48,7 +50,8 @@ function QtyInput({ quantity, onChange }: { quantity: number; onChange: (q: numb
 }
 
 export default function CartPage() {
-const { items, remove, update, total, count, vatTotal, totalInclVat } = useCart();
+const { items, remove, update, total, count, vatTotal, totalInclVat, bundleLines, isEmpty } = useCart();
+useVerifyCartBundles();
 const { toast: availabilityToast } = useCartAvailability();
 const [reorderNotice, setReorderNotice] = useState<ReorderNotice | null>(null);
 useEffect(() => {
@@ -60,10 +63,11 @@ const MIN_ORDER_TOTAL = getMinOrderTotal();
 const belowMinimum = total < MIN_ORDER_TOTAL;
 const minAmount = formatAmount(MIN_ORDER_TOTAL);
 
-  if (count === 0) {
+  if (isEmpty) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="max-w-sm mx-auto px-4 text-center">
+          <EndedOfferNotice className="mb-6 text-start" />
           <div className="w-16 h-16 bg-[#F7F7F5] rounded-2xl flex items-center justify-center mx-auto mb-5">
             <ShoppingBag size={28} className="text-gray-300" />
           </div>
@@ -89,6 +93,7 @@ const minAmount = formatAmount(MIN_ORDER_TOTAL);
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <EndedOfferNotice className="mb-5" />
         {reorderNotice && (
           <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <div className="flex-1">
@@ -133,6 +138,11 @@ const minAmount = formatAmount(MIN_ORDER_TOTAL);
                   </button>
                 </div>
               </div>
+            ))}
+
+            {/* Year-end bundles: one entry each, never merged with the lines above */}
+            {bundleLines.map((line) => (
+              <CartBundleGroup key={line.entry.bundleId} line={line} />
             ))}
 
             {/* Notes field */}
