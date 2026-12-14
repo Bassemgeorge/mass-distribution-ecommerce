@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useEffect, type ReactNode } from "react";
 import ProductCard from "@/components/ProductCard";
 import HomeSearchBar from "@/components/HomeSearchBar";
@@ -386,7 +387,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts, offer
               .map(({ category, count }) => {
                 const photoUrl =
                   CATEGORY_CONFIG[category]?.photo ??
-                  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400&h=300&fit=crop";
+                  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&h=800&fit=crop&q=85";
                 const label = categoryLabel(category);
                 return (
                   <li key={category} className="w-[120px] shrink-0 snap-start md:w-auto">
@@ -394,13 +395,15 @@ export default function HomeClient({ featured, totalCount, categoryCounts, offer
                       href={`/products?category=${encodeURIComponent(category)}`}
                       className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D2E] focus-visible:ring-offset-2"
                     >
-                      <div className="aspect-square overflow-hidden rounded-2xl bg-[#F7F7F5] ring-1 ring-gray-200 transition group-hover:ring-2 group-hover:ring-[#1B4D2E]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                      <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#F7F7F5] ring-1 ring-gray-200 transition group-hover:ring-2 group-hover:ring-[#1B4D2E]">
+                        {/* Resized by next/image: the originals are 941–2048px, 0.4–2.2 MB each */}
+                        <Image
                           src={photoUrl}
                           alt=""
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          loading="lazy"
+                          fill
+                          sizes="(min-width:1280px) 180px, (min-width:768px) 25vw, 120px"
+                          quality={90}
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
                       <p className="mt-2 text-center text-sm font-semibold leading-snug text-[#111111] line-clamp-2">{label}</p>

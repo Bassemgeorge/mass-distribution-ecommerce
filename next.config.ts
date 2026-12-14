@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Next 16 only allows quality 75 by default; 90 is used by the home category tiles
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",
