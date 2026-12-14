@@ -28,11 +28,11 @@ export default function HeroCarousel() {
       }}
       pagination={{ clickable: true }}
       loop
-      className="w-full h-screen"
+      className="w-full h-full [--swiper-pagination-color:#ffffff] [--swiper-pagination-bullet-inactive-color:#ffffff]"
     >
       {images.map((image, index) => (
         <SwiperSlide key={index}>
-          <div className="relative w-full h-screen">
+          <div className="relative w-full h-full">
             <Image
               src={image}
               alt=""

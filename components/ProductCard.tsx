@@ -85,10 +85,14 @@ export default function ProductCard({ product }: Props) {
   }
 
   return (
-    <Link
-      href={`/products/${product.id}`}
-      className="group bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-md hover:border-[#1B4D2E] transition-all duration-200 flex flex-col"
-    >
+    // The card is a div: the product link (image + name) and the action links/buttons are siblings,
+    // never nested. The product link's ::after covers the whole card so it stays clickable everywhere;
+    // links, buttons and inputs in the action area sit above that layer (relative z-10).
+    <div className="group relative bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-md hover:border-[#1B4D2E] transition-all duration-200 flex flex-col">
+      <Link
+        href={`/products/${product.id}`}
+        className="flex flex-col after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-[#1B4D2E] focus-visible:after:ring-inset"
+      >
       {/* Image */}
       <div className="relative aspect-square bg-[#F7F7F5] overflow-hidden">
         <ProductImage
@@ -114,8 +118,8 @@ export default function ProductCard({ product }: Props) {
         )}
       </div>
 
-      {/* Content */}
-      <div className="p-4 flex flex-col flex-1">
+      {/* Name and pack size (part of the product link) */}
+      <div className="px-4 pt-4 flex flex-col">
         <span className="text-xs text-gray-400 uppercase tracking-wider mb-1">
           {categoryLabel(product.category)}
         </span>
@@ -124,9 +128,14 @@ export default function ProductCard({ product }: Props) {
           {name}
         </h3>
 
-        <span className="inline-block bg-[#E8F5E9] text-[#1B4D2E] text-xs font-semibold px-2 py-0.5 rounded-full mt-1">
+        <span className="self-start inline-block bg-[#E8F5E9] text-[#1B4D2E] text-xs font-semibold px-2 py-0.5 rounded-full mt-1">
           {t("product.cartonOf", { n: product.caseCount })}
         </span>
+      </div>
+      </Link>
+
+      {/* Price and actions (outside the product link) */}
+      <div className="px-4 pb-4 flex flex-col flex-1 [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10 [&_input]:relative [&_input]:z-10">
 
         {comingSoon ? (
           <div className="mt-auto pt-4 space-y-2">
@@ -220,6 +229,6 @@ export default function ProductCard({ product }: Props) {
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

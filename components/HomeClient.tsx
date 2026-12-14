@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import ProductCard from "@/components/ProductCard";
 import HomeSearchBar from "@/components/HomeSearchBar";
 import {
@@ -322,9 +322,11 @@ interface HomeClientProps {
   featured: Product[];
   totalCount: number;
   categoryCounts: { category: string; count: number }[];
+  /** The Countdown 2027 block, rendered on the server and placed in the Offers slot */
+  offers?: ReactNode;
 }
 
-export default function HomeClient({ featured, totalCount, categoryCounts }: HomeClientProps) {
+export default function HomeClient({ featured, totalCount, categoryCounts, offers }: HomeClientProps) {
   const { t, dir, categoryLabel } = useLanguage();
   const arrow = <ArrowRight size={16} className="rtl:rotate-180" />;
 
@@ -338,93 +340,116 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         }
         .brand-scroll-track { animation: brand-scroll 28s linear infinite; }
         .brand-scroll-track:hover { animation-play-state: paused; }
-
-        .cat-shop-btn {
-          transform: translateY(100%);
-          opacity: 0;
-          transition: transform 0.3s ease, opacity 0.3s ease;
-        }
-        .cat-card:hover .cat-shop-btn {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        .cat-card:hover .cat-overlay {
-          background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.1) 100%);
-           
-        }
-        .cat-overlay {
-          background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.2) 60%, transparent 100%);
-          transition: background 0.3s ease;
-        }
       `}</style>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative w-full overflow-hidden" style={{ height: "620px" }}>
-        {/* Swiper carousel في الخلفية */}
+      <section className="relative w-full overflow-hidden h-[220px] md:h-[250px]">
         <div className="absolute inset-0">
           <HeroCarousel />
         </div>
 
-        {/* Gradient overlay فوق الصور */}
+        {/* Gradient overlay so the text stays readable on every photo */}
         <div
           className="absolute inset-0 z-10"
           style={{
-            
             background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.25) 100%)`,
-
           }}
         />
 
-        <div className="relative z-20 h-full flex flex-col justify-center px-8 sm:px-14 lg:px-20 max-w-2xl">
-          <div className="inline-flex items-center gap-2 bg-[#1B4D2E]/70 border border-[#1B4D2E] text-green-300 text-xs font-bold uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-6 self-start backdrop-blur-sm">
-            <span className="w-1.5 h-1.5 bg-green-400 rounded-full" />
-            {t("home.hero.badge")}
-          </div>
+        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-start">
+          <h1 className="max-w-xl text-white text-2xl md:text-4xl font-bold leading-tight">{t("home.hero.line1")}</h1>
+          <p className="mt-2 max-w-md text-white/85 text-sm md:text-base">{t("home.hero.line3")}</p>
+          <Link
+            href="/products"
+            className="mt-4 md:mt-6 inline-flex items-center gap-2 bg-white text-[#1B4D2E] font-semibold px-6 py-2.5 md:py-3 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-lg"
+          >
+            {t("home.hero.start")} {arrow}
+          </Link>
+        </div>
+      </section>
 
-         
-          
-
-          <p className="text-white/85 text-base leading-relaxed mb-8 max-w-md">
-            {t("home.hero.line1")}<br />
-            {t("home.hero.line2")}<br />
-            {t("home.hero.line3")}
-          </p>
-
-          <div className="flex flex-wrap gap-3 mb-8">
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-2 bg-white text-[#1B4D2E] font-semibold px-8 py-4 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-lg"
-            >
-              {t("home.hero.start")} {arrow}
-            </Link>
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-2 border-2 border-white/70 text-white font-medium px-8 py-4 rounded-full hover:border-white hover:bg-white/10 transition-colors text-sm backdrop-blur-sm"
-            >
-              {t("home.hero.browse")}
+      {/* ── CATEGORIES ───────────────────────────────────────────────────── */}
+      <section className="bg-white py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold text-[#111111]">{t("home.categories")}</h2>
+            <Link href="/products" className="inline-flex items-center gap-1 text-sm font-semibold text-[#1B4D2E] hover:underline">
+              {t("home.viewAllShort")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {[t("home.hero.chip1"), t("home.hero.chip2"), t("home.hero.chip3")].map((t) => (
-              <span key={t} className="text-white/80 text-sm font-medium">{t}</span>
+          {/* Mobile: one swipeable row (follows the page direction, so it starts on the right in Arabic).
+              md: 4 columns · lg: 6 · xl: 8 */}
+          <ul className="-mx-4 px-4 scroll-px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6 xl:grid-cols-8">
+            {categoryCounts
+              .filter(({ category }) => category !== "Vinegar" && !CATEGORY_CONFIG[category]?.hidden)
+              .map(({ category, count }) => {
+                const photoUrl =
+                  CATEGORY_CONFIG[category]?.photo ??
+                  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400&h=300&fit=crop";
+                const label = categoryLabel(category);
+                return (
+                  <li key={category} className="w-[120px] shrink-0 snap-start md:w-auto">
+                    <Link
+                      href={`/products?category=${encodeURIComponent(category)}`}
+                      className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D2E] focus-visible:ring-offset-2"
+                    >
+                      <div className="aspect-square overflow-hidden rounded-2xl bg-[#F7F7F5] ring-1 ring-gray-200 transition group-hover:ring-2 group-hover:ring-[#1B4D2E]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photoUrl}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      </div>
+                      <p className="mt-2 text-center text-sm font-semibold leading-snug text-[#111111] line-clamp-2">{label}</p>
+                      <p className="text-center text-xs text-gray-500">{t("home.categoryCount", { n: count })}</p>
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── ORDER AGAIN (signed-in customers with orders) ────────────────── */}
+      <OrderAgainStrip />
+
+      {/* ── OFFERS: Countdown 2027 (renders nothing when no bundles are live) + promo carousel ── */}
+      {offers}
+      <PromoBanner />
+
+      {/* ── BRAND PARTNERS ───────────────────────────────────────────────── */}
+      <section className="border-t border-b border-gray-100 py-10" style={{ background: "#F8F8F6" }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-7 text-center">
+          <h2 className="text-2xl font-bold text-[#111111]">{t("home.brands")}</h2>
+        </div>
+        <div className="overflow-hidden" dir="ltr">
+          <div className="flex gap-4 w-max brand-scroll-track px-4">
+            {[...BRAND_PARTNERS, ...BRAND_PARTNERS].map((b, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-center rounded-xl bg-white border border-gray-200 hover:border-[#1B4D2E] hover:shadow-md transition-all flex-shrink-0 cursor-default px-4"
+                style={{ width: 180, height: 80 }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={b.logo}
+                  alt={b.name}
+                  style={{ maxHeight: 50, maxWidth: 140, objectFit: "contain" }}
+                  loading="lazy"
+                />
+              </div>
             ))}
           </div>
         </div>
-
-       
       </section>
-
-      {/* ── PROMO CAROUSEL ───────────────────────────────────────────────── */}
-      <PromoBanner />
 
       {/* ── SEARCH BAR ───────────────────────────────────────────────────── */}
       <section className="bg-white border-b border-gray-100 py-7 px-4 shadow-sm">
         <HomeSearchBar />
       </section>
-
-      {/* ── ORDER AGAIN (signed-in customers with orders) ────────────────── */}
-      <OrderAgainStrip />
 
       {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
       <section className="bg-white border-t-2 border-[#1B4D2E] border-b border-gray-100">
@@ -497,96 +522,6 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
                 />
               </Link>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CATEGORIES ───────────────────────────────────────────────────── */}
-      <section className="bg-white py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-[#111111]">{t("home.categories")}</h2>
-          </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-5">
-  {categoryCounts
-    .filter(
-      ({ category }) =>
-        category !== "Vinegar" && !CATEGORY_CONFIG[category]?.hidden
-    )
-    .map(({ category, count }) => {
-      const cfg = CATEGORY_CONFIG[category];
-
-      const photoUrl =
-        cfg?.photo ??
-        "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400&h=300&fit=crop";
-
-      const label = categoryLabel(category);
-
-      return (
-        <Link
-          key={category}
-          href={`/products?category=${encodeURIComponent(category)}`}
-          className="group bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-        >
-          {/* Image */}
-          <div className="relative overflow-hidden  aspect-[3/4] ">
-            <img
-              src={photoUrl}
-              alt={label}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              loading="lazy"
-            />
-
-            {/* Product Count */}
-            <span className="absolute top-3 end-3 bg-[#1B4D2E] text-white text-xs font-bold px-2.5 py-1 rounded-full">
-              {count}
-            </span>
-          </div>
-
-          {/* Content */}
-          <div className="p-4 text-center">
-            <h3 className="font-bold text-[#111111] text-sm">
-              {label}
-            </h3>
-
-            <div className="mt-4">
-              <span className="inline-flex items-center gap-2 bg-[#1B4D2E] text-white text-xs font-semibold px-4 py-2 rounded-full group-hover:bg-[#163d24] transition-colors">
-                {t("common.shopNow")}
-                <ArrowRight size={12} className="rtl:rotate-180" />
-              </span>
-            </div>
-          </div>
-        </Link>
-      );
-    })}
-</div>
-               
-          
-        </div>
-      </section>
-
-      {/* ── BRAND PARTNERS ───────────────────────────────────────────────── */}
-      <section className="border-t border-b border-gray-100 py-10" style={{ background: "#F8F8F6" }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-7 text-center">
-          <h2 className="text-2xl font-bold text-[#111111]">{t("home.brands")}</h2>
-        </div>
-        <div className="overflow-hidden" dir="ltr">
-          <div className="flex gap-4 w-max brand-scroll-track px-4">
-            {[...BRAND_PARTNERS, ...BRAND_PARTNERS].map((b, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-center rounded-xl bg-white border border-gray-200 hover:border-[#1B4D2E] hover:shadow-md transition-all flex-shrink-0 cursor-default px-4"
-                style={{ width: 180, height: 80 }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={b.logo}
-                  alt={b.name}
-                  style={{ maxHeight: 50, maxWidth: 140, objectFit: "contain" }}
-                  loading="lazy"
-                />
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -668,37 +603,6 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
         </div>
       </section>
 
-      {/* ── WHY MASS DISTRIBUTION ────────────────────────────────────────── */}
-      <section className="bg-[#F7F7F5] border-t border-gray-100 py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-10">
-            <h2 className="text-2xl font-bold text-[#111111]">{t("home.md.title")}</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { icon: CheckCircle, title: t("home.md.horeca"),  desc: t("home.md.horecaDesc") },
-              { icon: TrendingUp,  title: t("home.md.growth"),  desc: t("home.md.growthDesc") },
-              { icon: Package,     title: t("home.md.brands", { n: totalCount }), desc: t("home.md.brandsDesc") },
-              { icon: Truck,       title: t("home.md.fleet"),   desc: t("home.md.fleetDesc") },
-              { icon: Users,       title: t("home.md.team"),    desc: t("home.md.teamDesc") },
-              { icon: Star,        title: t("home.md.trusted"), desc: t("home.md.trustedDesc") },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-white border border-gray-200 rounded-xl p-5 hover:border-[#1B4D2E] hover:shadow-sm transition-all">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 bg-[#1B4D2E]/10 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon size={16} className="text-[#1B4D2E]" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm text-[#111111] leading-snug mb-2">{title}</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── OUR CUSTOMERS ────────────────────────────────────────────────── */}
       <section className="bg-white border-t border-gray-100 py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -751,6 +655,37 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
             >
               {t("home.cta.contact")}
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── WHY MASS DISTRIBUTION ────────────────────────────────────────── */}
+      <section className="bg-[#F7F7F5] border-t border-gray-100 py-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-10">
+            <h2 className="text-2xl font-bold text-[#111111]">{t("home.md.title")}</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { icon: CheckCircle, title: t("home.md.horeca"),  desc: t("home.md.horecaDesc") },
+              { icon: TrendingUp,  title: t("home.md.growth"),  desc: t("home.md.growthDesc") },
+              { icon: Package,     title: t("home.md.brands", { n: totalCount }), desc: t("home.md.brandsDesc") },
+              { icon: Truck,       title: t("home.md.fleet"),   desc: t("home.md.fleetDesc") },
+              { icon: Users,       title: t("home.md.team"),    desc: t("home.md.teamDesc") },
+              { icon: Star,        title: t("home.md.trusted"), desc: t("home.md.trustedDesc") },
+            ].map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="bg-white border border-gray-200 rounded-xl p-5 hover:border-[#1B4D2E] hover:shadow-sm transition-all">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 bg-[#1B4D2E]/10 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon size={16} className="text-[#1B4D2E]" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-sm text-[#111111] leading-snug mb-2">{title}</h3>
+                    <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

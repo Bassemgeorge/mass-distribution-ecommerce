@@ -637,6 +637,9 @@ const en = {
   "cart.minRemaining": "Add EGP {remaining} more to reach the EGP {amount} minimum order",
   "cart.minProgress": "Progress to the minimum order",
   "cart.browseOffers": "Browse offers",
+
+  "home.viewAllShort": "View all",
+  "home.categoryCount": "{n} products",
 };
 
 export default en;

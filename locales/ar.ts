@@ -632,6 +632,9 @@ const ar: Messages = {
   "cart.minRemaining": "أضف {remaining} جنيه للوصول للحد الأدنى للطلب {amount} جنيه",
   "cart.minProgress": "التقدم نحو الحد الأدنى للطلب",
   "cart.browseOffers": "شوف العروض",
+
+  "home.viewAllShort": "عرض الكل",
+  "home.categoryCount": "{n} منتج",
 };
 
 export default ar;

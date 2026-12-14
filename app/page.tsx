@@ -26,9 +26,8 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Countdown to 2027 — renders nothing unless bundles are live */}
-      <CountdownHero />
-      <HomeClient featured={featured} totalCount={totalCount} categoryCounts={categoryCounts} />
+      {/* Countdown to 2027 sits in the Offers slot (renders nothing unless bundles are live) */}
+      <HomeClient featured={featured} totalCount={totalCount} categoryCounts={categoryCounts} offers={<CountdownHero key="countdown-2027" />} />
     </>
   );
 }

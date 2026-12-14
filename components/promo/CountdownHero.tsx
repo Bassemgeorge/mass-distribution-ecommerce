@@ -49,14 +49,14 @@ export default function CountdownHero() {
           {/* Copy + buttons */}
           <div>
             <p className="text-sm md:text-base font-semibold text-[#3AE18B]">{t("promo.eyebrow")}</p>
-            <h1
+            <h2
               id="countdown-hero-title"
               className={`mt-3 font-bold text-white text-[32px] ${
                 ar ? "font-plex leading-[1.3] md:text-[56px]" : "font-grotesk leading-[1.05] md:text-[58px]"
               }`}
             >
               {t("promo.h1")}
-            </h1>
+            </h2>
             <p className="mt-4 text-base md:text-xl leading-relaxed text-[#D7E6DC] max-w-xl">{t("promo.sub", { n: stats.total })}</p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
               <Link
