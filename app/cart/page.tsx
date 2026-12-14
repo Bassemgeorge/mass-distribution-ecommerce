@@ -9,6 +9,8 @@ import { Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import ProductImage from "@/components/ProductImage";
 import { useCartAvailability } from "@/components/ProductAvailability";
 import { getMinOrderTotal } from "@/lib/orderRules";
+import { usePromo } from "@/context/PromoContext";
+import { OFFERS_PATH } from "@/lib/promo-types";
 import { useLanguage } from "@/context/LanguageContext";
 import { cartonsLabel, formatAmount, formatMoney } from "@/lib/catalog-labels";
 import { ReorderNotice, ReorderNoticeText, takeReorderNotice } from "@/components/reorder/useReorder";
@@ -62,6 +64,8 @@ const { t, pick, categoryLabel } = useLanguage();
 const MIN_ORDER_TOTAL = getMinOrderTotal();
 const belowMinimum = total < MIN_ORDER_TOTAL;
 const minAmount = formatAmount(MIN_ORDER_TOTAL);
+// "Browse offers" only while the year-end offers are live (/offers redirects to /products otherwise)
+const { live: promoLive } = usePromo();
 
   if (isEmpty) {
     return (
@@ -184,9 +188,26 @@ const minAmount = formatAmount(MIN_ORDER_TOTAL);
               </div>
              
              {belowMinimum && (
-  <p className="mb-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-    {t("cart.minOrder", { amount: minAmount })}
-  </p>
+  <div className="mb-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+    <p className="text-xs font-medium text-[#111111]">
+      {t("cart.minRemaining", { remaining: formatMoney(MIN_ORDER_TOTAL - total), amount: minAmount })}
+    </p>
+    <div
+      role="progressbar"
+      aria-label={t("cart.minProgress")}
+      aria-valuemin={0}
+      aria-valuemax={MIN_ORDER_TOTAL}
+      aria-valuenow={Math.round(total)}
+      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200"
+    >
+      <div className="h-full rounded-full bg-[#1B4D2E]" style={{ width: `${Math.min(100, (total / MIN_ORDER_TOTAL) * 100)}%` }} />
+    </div>
+    {promoLive && (
+      <Link href={OFFERS_PATH} className="mt-2 inline-block text-xs font-semibold text-[#1B4D2E] hover:underline">
+        {t("cart.browseOffers")}
+      </Link>
+    )}
+  </div>
 )}
 
 {belowMinimum ? (

@@ -177,7 +177,7 @@ const ar: Messages = {
   "footer.refund": "سياسة الاسترجاع",
   "footer.refundDesc": "طلبات الاسترجاع والمرتجعات بتتراجع حسب حالة المنتج وموافقة الشركة.",
   "footer.shipping": "سياسة التوصيل",
-  "footer.shippingDesc": "الحد الأدنى للطلب EGP {amount} (قبل الضريبة). التوصيل متاح في القاهرة والجيزة خلال 24–48 ساعة.",
+  "footer.shippingDesc": "الحد الأدنى للطلب {amount} جنيه (قبل الضريبة). التوصيل متاح في القاهرة والجيزة خلال 24–48 ساعة.",
   "footer.contact": "تواصل معنا",
   "footer.mobile": "موبايل",
   "footer.email": "البريد الإلكتروني",
@@ -214,8 +214,8 @@ const ar: Messages = {
   "cart.shippingAtCheckout": "يتحدد عند إتمام الطلب",
   "cart.shippingTbc": "سيتم تأكيده",
   "cart.total": "الإجمالي شامل الضريبة",
-  "cart.minOrder": "الحد الأدنى للطلب EGP {amount}.",
-  "cart.minOrderBtn": "الحد الأدنى للطلب EGP {amount}",
+  "cart.minOrder": "الحد الأدنى للطلب {amount} جنيه.",
+  "cart.minOrderBtn": "الحد الأدنى للطلب {amount} جنيه",
   "cart.checkout": "إتمام الطلب",
   "checkout.emptyTitle": "مفيش حاجة لإتمام الطلب",
   "checkout.emptyDesc": "السلة فاضية.",
@@ -628,6 +628,10 @@ const ar: Messages = {
 
   "promo.loginToSee": "سجّل الدخول لمعرفة سعر العرض",
   "promo.unavailable": "العرض لم يعد متاحًا",
+
+  "cart.minRemaining": "أضف {remaining} جنيه للوصول للحد الأدنى للطلب {amount} جنيه",
+  "cart.minProgress": "التقدم نحو الحد الأدنى للطلب",
+  "cart.browseOffers": "شوف العروض",
 };
 
 export default ar;
