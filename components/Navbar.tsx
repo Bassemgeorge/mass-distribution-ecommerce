@@ -114,10 +114,12 @@ export default function Navbar() {
             <div className="hidden sm:block relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
+                title={accountLabel}
                 className="flex items-center gap-2 bg-[#1B4D2E] text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-[#163d24] transition-colors"
               >
                 <User size={15} />
-                <span className="max-w-[160px] truncate" dir="auto">{accountLabel}</span>
+                {/* Below lg the header has no room for the name: icon only (name kept for screen readers) */}
+                <span className="sr-only lg:not-sr-only lg:max-w-[160px] lg:truncate" dir="auto">{accountLabel}</span>
                 <ChevronDown size={13} className={`transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
               </button>
 

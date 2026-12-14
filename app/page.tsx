@@ -1,7 +1,6 @@
 import { toProduct, availabilityRank } from "@/lib/db";
 import { getCatalogProducts } from "@/lib/catalog";
 import HomeClient from "@/components/HomeClient";
-import CountdownHero from "@/components/promo/CountdownHero";
 
 export default async function HomePage() {
   // Cached for 5 minutes (lib/catalog.ts) — the page renders per request for the language cookie,
@@ -26,8 +25,8 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Countdown to 2027 sits in the Offers slot (renders nothing unless bundles are live) */}
-      <HomeClient featured={featured} totalCount={totalCount} categoryCounts={categoryCounts} offers={<CountdownHero key="countdown-2027" />} />
+      {/* Countdown to 2027 is shown in the hero panel (components/promo/HeroBundlePanel.tsx) */}
+      <HomeClient featured={featured} totalCount={totalCount} categoryCounts={categoryCounts} />
     </>
   );
 }

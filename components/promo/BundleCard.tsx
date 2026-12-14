@@ -48,7 +48,7 @@ export default function BundleCard({ bundle }: { bundle: PromoBundle }) {
   }
 
   return (
-    <article className="flex flex-col rounded-2xl border border-[#DCE5DF] bg-white p-5" aria-label={bundleName}>
+    <article id={`bundle-${bundle.id}`} className="flex flex-col scroll-mt-28 rounded-2xl border border-[#DCE5DF] bg-white p-5" aria-label={bundleName}>
       {/* Badge + photos */}
       {badge && (
         <span className="self-start rounded-full bg-[#1B4D2E] px-3 py-1 text-xs font-bold text-white whitespace-nowrap">{badge}</span>

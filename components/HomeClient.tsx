@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect } from "react";
 import ProductCard from "@/components/ProductCard";
 import HomeSearchBar from "@/components/HomeSearchBar";
 import {
@@ -14,6 +14,8 @@ import HeroCarousel from "@/components/HeroCarousel";
 import SmallOrdersBanner from "@/components/SmallOrdersBanner";
 import OrderAgainStrip from "@/components/reorder/OrderAgainStrip";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePromo } from "@/context/PromoContext";
+import { HeroBundlePanel, HeroBundleStrip } from "@/components/promo/HeroBundlePanel";
 
 // ── Promo carousel ────────────────────────────────────────────────────────────
 const SALE_END = new Date("2026-09-07T09:00:00+03:00"); // Cairo time
@@ -323,12 +325,11 @@ interface HomeClientProps {
   featured: Product[];
   totalCount: number;
   categoryCounts: { category: string; count: number }[];
-  /** The Countdown 2027 block, rendered on the server and placed in the Offers slot */
-  offers?: ReactNode;
 }
 
-export default function HomeClient({ featured, totalCount, categoryCounts, offers }: HomeClientProps) {
+export default function HomeClient({ featured, totalCount, categoryCounts }: HomeClientProps) {
   const { t, dir, categoryLabel } = useLanguage();
+  const { live: promoLive } = usePromo();
   const arrow = <ArrowRight size={16} className="rtl:rotate-180" />;
 
   return (
@@ -344,35 +345,55 @@ export default function HomeClient({ featured, totalCount, categoryCounts, offer
       `}</style>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative w-full overflow-hidden h-[220px] md:h-[250px]">
-        <div className="absolute inset-0">
-          <HeroCarousel />
-        </div>
+      {/* Split while Countdown 2027 is live: text on the start side, bundle panel on the end side
+          (md 55/45, lg 50/50). Mobile: the text block, then a swipe strip of bundles. */}
+      <section className="relative w-full">
+        <div className={`relative w-full overflow-hidden h-[220px] ${promoLive ? "md:h-[260px] lg:h-[240px]" : "md:h-[250px]"}`}>
+          <div className="absolute inset-0">
+            <HeroCarousel />
+          </div>
 
-        {/* Gradient overlay so the text stays readable on every photo */}
-        <div
-          className="absolute inset-0 z-10"
-          style={{
-            background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.25) 100%)`,
-          }}
-        />
+          {/* Gradient overlay so the text stays readable on every photo */}
+          <div
+            className="absolute inset-0 z-10"
+            style={{
+              background: `linear-gradient(to ${dir === "rtl" ? "left" : "right"}, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.25) 100%)`,
+            }}
+          />
 
-        <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-start">
-          <h1 className="max-w-xl text-white text-2xl md:text-4xl font-bold leading-tight">{t("home.hero.line1")}</h1>
-          <p className="mt-2 max-w-md text-white/85 text-sm md:text-base">{t("home.hero.line3")}</p>
-          <Link
-            href="/products"
-            className="mt-4 md:mt-6 inline-flex items-center gap-2 bg-white text-[#1B4D2E] font-semibold px-6 py-2.5 md:py-3 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-lg"
+          <div
+            className={`relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
+              promoLive ? "md:grid md:grid-cols-[55fr_45fr] lg:grid-cols-2 md:gap-6 lg:gap-10 md:items-center md:py-3" : ""
+            }`}
           >
-            {t("home.hero.start")} {arrow}
-          </Link>
+            <div className="h-full flex flex-col justify-center items-start">
+              <h1 className="max-w-xl text-white text-2xl md:text-4xl font-bold leading-tight">{t("home.hero.line1")}</h1>
+              <p className="mt-2 max-w-md text-white/85 text-sm md:text-base">{t("home.hero.line3")}</p>
+              <Link
+                href="/products"
+                className="mt-4 md:mt-6 inline-flex items-center gap-2 bg-white text-[#1B4D2E] font-semibold px-6 py-2.5 md:py-3 rounded-full hover:bg-gray-100 transition-colors text-sm shadow-lg"
+              >
+                {t("home.hero.start")} {arrow}
+              </Link>
+            </div>
+            {promoLive && (
+              <div className="hidden md:block h-full min-w-0">
+                <HeroBundlePanel />
+              </div>
+            )}
+          </div>
         </div>
+        {promoLive && (
+          <div className="md:hidden">
+            <HeroBundleStrip />
+          </div>
+        )}
       </section>
 
       {/* ── CATEGORIES ───────────────────────────────────────────────────── */}
-      <section className="bg-white py-8">
+      <section className="bg-white pt-6 pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="mb-3 flex items-center justify-between gap-4">
             <h2 className="text-2xl font-bold text-[#111111]">{t("home.categories")}</h2>
             <Link href="/products" className="inline-flex items-center gap-1 text-sm font-semibold text-[#1B4D2E] hover:underline">
               {t("home.viewAllShort")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden="true" />
@@ -380,8 +401,8 @@ export default function HomeClient({ featured, totalCount, categoryCounts, offer
           </div>
 
           {/* Mobile: one swipeable row (follows the page direction, so it starts on the right in Arabic).
-              md: 4 columns · lg: 6 · xl: 8 */}
-          <ul className="-mx-4 px-4 scroll-px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6 xl:grid-cols-8">
+              md: 4 columns · lg+: 6 (12 categories = two full rows) */}
+          <ul className="-mx-4 px-4 scroll-px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6 xl:grid-cols-6">
             {categoryCounts
               .filter(({ category }) => category !== "Vinegar" && !CATEGORY_CONFIG[category]?.hidden)
               .map(({ category, count }) => {
@@ -419,8 +440,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts, offer
       {/* ── ORDER AGAIN (signed-in customers with orders) ────────────────── */}
       <OrderAgainStrip />
 
-      {/* ── OFFERS: Countdown 2027 (renders nothing when no bundles are live) + promo carousel ── */}
-      {offers}
+      {/* ── OFFERS: promo carousel (Countdown 2027 now lives in the hero panel) ── */}
       <PromoBanner />
 
       {/* ── BRAND PARTNERS ───────────────────────────────────────────────── */}
