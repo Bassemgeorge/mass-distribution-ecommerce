@@ -16,6 +16,7 @@ import OrderAgainStrip from "@/components/reorder/OrderAgainStrip";
 import { useLanguage } from "@/context/LanguageContext";
 import { usePromo } from "@/context/PromoContext";
 import { HeroBundlePanel, HeroBundleStrip } from "@/components/promo/HeroBundlePanel";
+import BestSellerTile, { type BestSellerItem } from "@/components/BestSellerTile";
 
 // ── Promo carousel ────────────────────────────────────────────────────────────
 const SALE_END = new Date("2026-09-07T09:00:00+03:00"); // Cairo time
@@ -93,13 +94,6 @@ function PromoBanner() {
           },
         ]
       : []),
-    {
-      kind: "image" as const,
-      href: "/products?brand=Zee",
-      desktopImage: "/banners/zee-desktop.jpg",
-      mobileImage: "/banners/zee-mobile.jpg",
-      imageAlt: "Zee Sparkling Water – No More Bitter Endings. Zero sugar. Zero compromise. Try it now",
-    },
   ];
 
   useEffect(() => {
@@ -108,6 +102,8 @@ function PromoBanner() {
     return () => clearInterval(id);
   }, [slides.length]);
 
+  // Nothing to show (no live sale slide): no empty banner space
+  if (slides.length === 0) return null;
   const activeSlide = slide % slides.length;
 
   return (
@@ -325,9 +321,15 @@ interface HomeClientProps {
   featured: Product[];
   totalCount: number;
   categoryCounts: { category: string; count: number }[];
+  bestSellers: BestSellerItem[];
 }
 
-export default function HomeClient({ featured, totalCount, categoryCounts }: HomeClientProps) {
+/** Shown on phones only: tablet and desktop show 10 categories + the best-seller tile in full rows. */
+const PHONE_ONLY_CATEGORIES = new Set(["Milk", "Beans"]);
+/** The best-seller tile follows this many categories in the phone swipe row (and in the DOM). */
+const BEST_SELLER_AFTER = 4;
+
+export default function HomeClient({ featured, totalCount, categoryCounts, bestSellers }: HomeClientProps) {
   const { t, dir, categoryLabel } = useLanguage();
   const { live: promoLive } = usePromo();
   const arrow = <ArrowRight size={16} className="rtl:rotate-180" />;
@@ -400,18 +402,21 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
             </Link>
           </div>
 
-          {/* Mobile: one swipeable row (follows the page direction, so it starts on the right in Arabic).
-              md: 4 columns · lg+: 6 (12 categories = two full rows) */}
+          {/* Mobile: one swipeable row (follows the page direction, so it starts on the right in Arabic), all 12
+              categories with the best-seller card after the 4th.
+              md: 4 columns, 10 categories + the best-seller tile (last 2 columns of row 2) = 3 full rows.
+              lg+: 6 columns, 10 categories + the best-seller tile (last column, 2 rows) = 2 full rows.
+              Grid columns follow the page direction, so in Arabic the tile is in the leftmost column. */}
           <ul className="-mx-4 px-4 scroll-px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6 xl:grid-cols-6">
             {categoryCounts
               .filter(({ category }) => category !== "Vinegar" && !CATEGORY_CONFIG[category]?.hidden)
-              .map(({ category, count }) => {
+              .flatMap(({ category, count }, i) => {
                 const photoUrl =
                   CATEGORY_CONFIG[category]?.photo ??
                   "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&h=800&fit=crop&q=85";
                 const label = categoryLabel(category);
-                return (
-                  <li key={category} className="w-[120px] shrink-0 snap-start md:w-auto">
+                const tile = (
+                  <li key={category} className={`w-[120px] shrink-0 snap-start md:w-auto ${PHONE_ONLY_CATEGORIES.has(category) ? "md:hidden" : ""}`}>
                     <Link
                       href={`/products?category=${encodeURIComponent(category)}`}
                       className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D2E] focus-visible:ring-offset-2"
@@ -432,6 +437,16 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
                     </Link>
                   </li>
                 );
+                if (i !== BEST_SELLER_AFTER - 1 || bestSellers.length === 0) return [tile];
+                return [
+                  tile,
+                  <li
+                    key="best-seller"
+                    className="w-[calc(100vw-2rem)] shrink-0 snap-start md:col-span-2 md:col-start-3 md:row-start-2 md:w-auto lg:col-span-1 lg:col-start-6 lg:row-span-2 lg:row-start-1"
+                  >
+                    <BestSellerTile items={bestSellers} />
+                  </li>,
+                ];
               })}
           </ul>
         </div>

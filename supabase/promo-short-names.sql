@@ -11,7 +11,7 @@ update public.promo_bundles b set short_name_en = v.en, short_name_ar = v.ar fro
   ('B10', 'Lipton Tea + Al-Habayeb Sugar',      'شاي ليبتون + سكر الحبايب'),
   ('B15', 'Sweet Corn + Jalapeños',             'ذرة حلوة + هالبينو'),
   ('B06', 'Juhayna Milk + Barista Milk',        'حليب جهينة + حليب باريستا'),
-  ('B09', 'Al-Maleka Spaghetti + Tomato Sauce', 'مكرونة الملكة اسباجتي + صلصة طماطم'),
+  ('B09', 'ElMaleka Spaghetti + Tomato Sauce', 'مكرونة الملكة اسباجتي + صلصة طماطم'),
   ('B12', 'Olive Oil 1L + Vinegar',             'زيت زيتون 1 لتر + خل'),
   ('B07', 'Afia Corn Oil + Al-Doha Rice',       'عافية ذرة + أرز الضحى'),
   ('B03', 'Al-Tahi Frying Oil + Tomato Paste',  'زيت قلي الطاهي + صلصة طماطم'),

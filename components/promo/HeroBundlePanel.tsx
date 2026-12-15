@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Package, Plus, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -11,6 +11,7 @@ import { useCart } from "@/lib/cartStore";
 import { formatMoney } from "@/lib/catalog-labels";
 import { track } from "@/lib/track";
 import { useCountdown } from "@/lib/useCountdown";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import {
   bundleSaving,
   bundleSavingPct,
@@ -35,7 +36,9 @@ import {
  * and "Add bundle" sends them to login, then back to the home page.
  */
 
-const AUTOPLAY_MS = 9000;
+/** Hero carousel rotation; the best-seller tile in the category grid is timed off this. */
+export const HERO_AUTOPLAY_MS = 9000;
+const AUTOPLAY_MS = HERO_AUTOPLAY_MS;
 const LOGIN_HREF = `/account/login?next=${encodeURIComponent("/")}`;
 const detailsHref = (id: string) => `/offers?utm_source=site&utm_medium=hero&utm_campaign=countdown_2027#bundle-${id}`;
 
@@ -58,17 +61,6 @@ const HERO_ITEM_NAMES: Record<number, { en: string; ar: string }> = {
 };
 
 // ── Shared helpers ───────────────────────────────────────────────────────────
-
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-function subscribeReduced(cb: () => void) {
-  const m = window.matchMedia(REDUCED_QUERY);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-}
-/** True when the visitor asked for less motion (and on the server, so nothing auto-rotates before hydration). */
-function useReducedMotion() {
-  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_QUERY).matches, () => true);
-}
 
 function useBundleText() {
   const { t, pick } = useLanguage();
