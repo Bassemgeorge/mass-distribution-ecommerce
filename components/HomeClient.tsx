@@ -348,7 +348,7 @@ export default function HomeClient({ featured, totalCount, categoryCounts }: Hom
       {/* Split while Countdown 2027 is live: text on the start side, bundle panel on the end side
           (md 55/45, lg 50/50). Mobile: the text block, then a swipe strip of bundles. */}
       <section className="relative w-full">
-        <div className={`relative w-full overflow-hidden h-[220px] ${promoLive ? "md:h-[260px] lg:h-[240px]" : "md:h-[250px]"}`}>
+        <div className={`relative w-full overflow-hidden h-[220px] ${promoLive ? "md:h-[344px] lg:h-[300px]" : "md:h-[250px]"}`}>
           <div className="absolute inset-0">
             <HeroCarousel />
           </div>

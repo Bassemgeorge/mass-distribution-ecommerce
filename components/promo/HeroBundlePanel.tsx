@@ -3,35 +3,59 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type TouchEvent } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Lock, Package, ShoppingCart } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Package, Plus, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { usePromo } from "@/context/PromoContext";
 import { useCart } from "@/lib/cartStore";
 import { formatMoney } from "@/lib/catalog-labels";
 import { track } from "@/lib/track";
-import { pad2, useCountdown } from "@/lib/useCountdown";
+import { useCountdown } from "@/lib/useCountdown";
 import {
   bundleSaving,
+  bundleSavingPct,
   bundleWorth,
+  freeCartons,
   freeItems,
+  heroBundles,
   offersHref,
+  paidCartons,
   paidItems,
   type PromoBundle,
   type PromoBundleItem,
 } from "@/lib/promo-types";
 
 /*
- * Countdown 2027 bundles inside the home hero.
- *  - HeroBundlePanel: md+ card with a live countdown and an auto-rotating bundle carousel.
- *  - HeroBundleStrip: mobile swipe strip under the hero text.
- * Both read the live bundles from PromoContext (Supabase view promo_bundles_live) and render nothing when
- * the campaign is off. Prices and "Add bundle" are for logged-in customers only, like the rest of the site.
+ * Countdown 2027 bundles in the home hero.
+ *  - HeroBundlePanel: md+ card inside the hero, next to the hero text.
+ *  - HeroBundleStrip: the same card under the hero text on phones.
+ * Both show the top 3 bundles (heroBundles in lib/promo-types.ts) on a solid brand-green card:
+ * "4 + 2 FREE", the paid and the free product side by side, then 3 lines of text.
+ * Prices and "Add bundle" are for logged-in customers only; logged-out visitors see the deal and saving %
+ * and "Add bundle" sends them to login, then back to the home page.
  */
 
-const AUTOPLAY_MS = 5000;
+const AUTOPLAY_MS = 9000;
 const LOGIN_HREF = `/account/login?next=${encodeURIComponent("/")}`;
 const detailsHref = (id: string) => `/offers?utm_source=site&utm_medium=hero&utm_campaign=countdown_2027#bundle-${id}`;
+
+const BRAND_GREEN = "#1B4D2E";
+/** Accents are only used on the "4 + 2" numbers and on "FREE". */
+const ACCENT_GREEN = "#3AE18B";
+const ACCENT_YELLOW = "#FFD54A";
+
+/**
+ * Shorter product names for the hero's one-line mechanic ("Buy 4 cartons Olive Oil 5L, …"). Brand spellings
+ * as on the site. Products not listed here use their full catalog name.
+ */
+const HERO_ITEM_NAMES: Record<number, { en: string; ar: string }> = {
+  13: { en: "Olive Oil 5L", ar: "زيت زيتون 5 لتر" },
+  227: { en: "Nescafé Gold", ar: "نسكافيه جولد" },
+  315: { en: "Al-Habayeb Sugar", ar: "سكر الحبايب" },
+  341: { en: "Lipton Tea", ar: "شاي ليبتون" },
+  371: { en: "Juhayna Milk", ar: "حليب جهينة" },
+  372: { en: "Juhayna Barista Milk", ar: "حليب جهينة باريستا" },
+};
 
 // ── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -46,30 +70,42 @@ function useReducedMotion() {
   return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_QUERY).matches, () => true);
 }
 
-/** Paid products first (largest carton count first), then the free ones; at most 4 for the picture. */
-const orderedItems = (b: PromoBundle) => [...paidItems(b), ...freeItems(b)];
-
 function useBundleText() {
   const { t, pick } = useLanguage();
-  const name = (b: PromoBundle) => pick(b.name_en, b.name_ar);
-  const itemName = (i: PromoBundleItem) => pick(i.name_en, i.name_ar);
-  /** "+2 free cartons", or "Save 5%" for discount-only bundles */
-  const badge = (b: PromoBundle) => {
-    const free = freeItems(b).reduce((s, i) => s + i.cartons, 0);
-    if (free > 0) return t(free === 1 ? "promo.freeCarton1" : "promo.freeCartonsN", { n: free });
-    if (b.discount_rate > 0) return t("promo.savePct", { pct: Math.round(b.discount_rate * 100) });
-    return pick(b.badge_en ?? "", b.badge_ar);
+  /** Short name (max ~40 chars), else the full name cut at a word boundary — never mid-word or mid-bracket. */
+  const shortName = (b: PromoBundle) => {
+    const s = pick(b.short_name_en, b.short_name_ar);
+    if (s) return s;
+    const full = pick(b.name_en, b.name_ar).replace(/\s*\(.*$/, "");
+    if (full.length <= 40) return full;
+    return `${full.slice(0, 40).replace(/[\s:–\-+,]+\S*$/, "")}…`;
   };
-  /** "4 ctn Extra Virgin Olive Oil 5L + 2 ctn Juhayna Milk 1.5 Liters (free)" */
-  const includes = (b: PromoBundle) =>
-    orderedItems(b)
-      .map((i) => {
-        const line = t("promo.ctnOf", { n: i.cartons, name: itemName(i) });
-        return i.role === "free" ? `${line} ${t("promo.freeTag")}` : line;
-      })
-      .join(" + ");
+  const fullName = (b: PromoBundle) => pick(b.name_en, b.name_ar);
+  const itemName = (i: PromoBundleItem) => pick(i.name_en, i.name_ar);
+  const heroItemName = (i: PromoBundleItem) => {
+    const s = HERO_ITEM_NAMES[i.product_id];
+    return s ? pick(s.en, s.ar) : itemName(i);
+  };
+  const ctn = (n: number) => (n === 1 ? t("promo.heroCtn1") : t("promo.heroCtnN", { n }));
+  /** "Buy 4 cartons Olive Oil 5L, get 2 cartons Juhayna Milk free" */
+  const mechanic = (b: PromoBundle) => {
+    const paid = paidItems(b);
+    const free = freeItems(b);
+    return t("promo.mechanic", {
+      buy: ctn(paidCartons(b)),
+      paid: paid.map(heroItemName).join(" + "),
+      get: ctn(freeCartons(b)),
+      free: free.map(heroItemName).join(" + "),
+    });
+  };
+  /** "2 cartons FREE · Save 9%" (logged-out line 3) */
+  const dealLine = (b: PromoBundle) => {
+    const n = freeCartons(b);
+    const free = n === 1 ? t("promo.freeCtn1") : t("promo.freeCtnN", { n });
+    return `${free} · ${t("promo.savePct", { pct: bundleSavingPct(b) })}`;
+  };
   const money = (n: number) => t("promo.money", { amount: formatMoney(n) });
-  return { t, name, itemName, badge, includes, money };
+  return { t, shortName, fullName, itemName, mechanic, dealLine, money };
 }
 
 /** One-click "Add bundle" (1 bundle, no navigation) with a short "Added" confirmation. */
@@ -106,94 +142,102 @@ function ProductShot({ item, alt, sizes }: { item: PromoBundleItem; alt: string;
     );
   }
   return (
-    <Image key={src} src={src} alt={alt} fill sizes={sizes} className="object-contain p-2" onError={() => setIndex((i) => i + 1)} />
+    <Image key={src} src={src} alt={alt} fill sizes={sizes} className="object-contain p-1.5" onError={() => setIndex((i) => i + 1)} />
   );
 }
 
-// Fanned layout: horizontal spread per step from the centre (in tile widths), and rotation (deg) per step
-const FAN: Record<number, { spread: number; rotate: number }> = {
-  1: { spread: 0, rotate: 0 },
-  2: { spread: 0.62, rotate: 14 },
-  3: { spread: 0.45, rotate: 9 },
-  4: { spread: 0.36, rotate: 7 },
-};
+/** "Ends in 16 days" — days only, from the campaign end. Only this line re-renders with the clock. */
+function EndsInDays({ className = "" }: { className?: string }) {
+  const { endsAt } = usePromo();
+  const { parts } = useCountdown(endsAt);
+  const { t } = useLanguage();
+  let text = " ";
+  if (parts) {
+    const d = parts.days;
+    text =
+      d === 0
+        ? t("promo.endsToday")
+        : d === 1
+          ? t("promo.endsIn1Day")
+          : d === 2
+            ? t("promo.endsIn2Days")
+            : d <= 10
+              ? t("promo.endsInFewDays", { n: d })
+              : t("promo.endsInManyDays", { n: d });
+  }
+  return <p className={className}>{text}</p>;
+}
 
-/** The bundle's products as overlapping, fanned tiles over a soft green glow. */
-function BundleVisual({ bundle, rtl, className = "" }: { bundle: PromoBundle; rtl: boolean; className?: string }) {
-  const { t, itemName } = useBundleText();
-  const items = orderedItems(bundle).slice(0, 4);
-  const n = items.length;
-  const { spread, rotate } = FAN[n] ?? FAN[4];
-  const mid = (n - 1) / 2;
+/** Big "4 + 2 FREE". Laid out in reading order, so the paid number sits on the same side as the paid product. */
+function DealNumbers({ bundle, className = "" }: { bundle: PromoBundle; className?: string }) {
+  const { t } = useLanguage();
   return (
-    <div className={`relative ${className}`} aria-hidden="true">
-      <div
-        className="absolute inset-[8%] rounded-full blur-2xl"
-        style={{ background: "radial-gradient(circle, rgba(58,225,139,0.45) 0%, rgba(58,225,139,0.12) 45%, rgba(58,225,139,0) 70%)" }}
-      />
-      {items.map((item, i) => {
-        const step = i - mid;
-        // The main (paid) product sits on the reading-start side and in front
-        const x = step * spread * 100 * (rtl ? -1 : 1);
-        const r = step * rotate * (rtl ? -1 : 1);
-        return (
-          <div
-            key={`${item.product_id}-${item.role}`}
-            className="absolute left-1/2 top-1/2 h-[64%] aspect-square rounded-2xl bg-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-black/5"
-            style={{ transform: `translate(-50%, -50%) translateX(${x}%) rotate(${r}deg)`, zIndex: n - i }}
-          >
-            <ProductShot item={item} alt={itemName(item)} sizes="(min-width:1024px) 110px, 90px" />
-            {item.role === "free" && (
-              <span className="absolute -top-2 end-1 rounded-full bg-[#3AE18B] px-2 py-0.5 text-[10px] font-bold text-[#111111] shadow">
-                {t("promo.free")}
-              </span>
-            )}
+    <p
+      className={`flex items-baseline gap-x-1.5 font-grotesk font-extrabold leading-none tracking-tight ${className}`}
+      aria-label={t("promo.bundleOf", { paid: paidCartons(bundle), free: freeCartons(bundle) })}
+    >
+      <span style={{ color: ACCENT_GREEN }}>{paidCartons(bundle)}</span>
+      <span style={{ color: ACCENT_GREEN }}>+</span>
+      <span style={{ color: ACCENT_GREEN }}>{freeCartons(bundle)}</span>
+      <span className="ms-0.5" style={{ color: ACCENT_YELLOW }}>{t("promo.freeRibbon")}</span>
+    </p>
+  );
+}
+
+/**
+ * The paid product and the free product side by side at the same size. The "FREE" ribbon sits on the
+ * tile's top edge, outside the photo area, so the free product is never covered or cropped.
+ */
+function ProductPair({ bundle, tile }: { bundle: PromoBundle; tile: string }) {
+  const { t, itemName } = useBundleText();
+  const paid = paidItems(bundle)[0];
+  const free = freeItems(bundle)[0];
+  return (
+    <div className="flex shrink-0 items-center gap-1.5 pt-2.5">
+      {paid && (
+        <div className={`relative shrink-0 rounded-xl bg-white ${tile}`}>
+          <ProductShot item={paid} alt={itemName(paid)} sizes="96px" />
+        </div>
+      )}
+      {free && (
+        <>
+          <Plus size={16} strokeWidth={3} className="shrink-0 text-white/70" aria-hidden="true" />
+          <div className={`relative shrink-0 rounded-xl bg-white ring-2 ${tile}`} style={{ ["--tw-ring-color" as string]: ACCENT_YELLOW }}>
+            <ProductShot item={free} alt={`${itemName(free)} (${t("promo.freeRibbon")})`} sizes="96px" />
+            <span
+              className="absolute inset-x-1 -top-2.5 rounded-md py-0.5 text-center text-[11px] font-black uppercase leading-4 tracking-wide text-[#111111] shadow-md lg:text-xs"
+              style={{ background: ACCENT_YELLOW }}
+              aria-hidden="true"
+            >
+              {t("promo.freeRibbon")}
+            </span>
           </div>
-        );
-      })}
+        </>
+      )}
     </div>
   );
 }
 
-/** Small boxed clock, "[17d] [08]:[36]:[28]". Digits are always Western numerals, left to right. */
-function CountdownBoxes() {
-  const { endsAt } = usePromo();
-  const { parts } = useCountdown(endsAt);
-  const { t } = useLanguage();
-  const box = "rounded bg-[#1B4D2E] px-1.5 py-0.5 font-grotesk text-xs font-bold leading-none tabular-nums text-white";
-  const time = [parts?.hours, parts?.minutes, parts?.seconds];
-  return (
-    <span role="timer" aria-live="off" aria-label={t("promo.endsIn")} className="inline-flex items-center gap-1">
-      <span className={box}>{t("promo.clockDays", { d: parts ? parts.days : "--" })}</span>
-      <span dir="ltr" className="inline-flex items-center gap-0.5">
-        {time.map((v, i) => (
-          <span key={i} className="inline-flex items-center gap-0.5">
-            {i > 0 && <span className="text-xs font-bold text-[#3AE18B]" aria-hidden="true">:</span>}
-            <span className={box}>{v == null ? "--" : pad2(v)}</span>
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
-// ── md+: hero panel with carousel ────────────────────────────────────────────
+// ── The card (shared by the md+ panel and the phone strip) ──────────────────
 
-export function HeroBundlePanel() {
+function HeroBundleCard({ variant }: { variant: "panel" | "strip" }) {
   const { live, bundles } = usePromo();
   const { user, loading: authLoading } = useAuth();
   const { lang } = useLanguage();
-  const { t, name, badge, includes, money } = useBundleText();
-  const { add, addedId } = useAddBundle("home_hero");
+  const { t, shortName, fullName, mechanic, dealLine, money } = useBundleText();
+  const { add, addedId } = useAddBundle(variant === "panel" ? "home_hero" : "home_hero_strip");
   const reduced = useReducedMotion();
   const rtl = lang === "ar";
 
-  const n = bundles.length;
+  const slides = heroBundles(bundles);
+  const n = slides.length;
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState(1); // +1 = moved forward, -1 = moved back (slide-in direction)
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [touched, setTouched] = useState(false); // a touch stops auto-rotation for the rest of the visit
   const touchX = useRef<number | null>(null);
-  const paused = hovered || focused;
+  const paused = hovered || focused || touched;
 
   const current = n > 0 ? index % n : 0;
   const go = (delta: number) => {
@@ -206,7 +250,7 @@ export function HeroBundlePanel() {
     setIndex(i);
   };
 
-  // Auto-rotate every 5 s; paused on hover/focus and off for reduced motion. Restarts after manual moves.
+  // Auto-rotate every 9 s; paused on hover/focus/touch and off for reduced motion. Restarts after manual moves.
   useEffect(() => {
     if (paused || reduced || n < 2) return;
     const id = setTimeout(() => {
@@ -217,11 +261,13 @@ export function HeroBundlePanel() {
   }, [index, paused, reduced, n]);
 
   if (!live || n === 0) return null;
-  const b = bundles[current];
+  const b = slides[current];
   const showPrices = !!user;
   const added = addedId === b.id;
+  const panel = variant === "panel";
 
   function onTouchStart(e: TouchEvent) {
+    setTouched(true);
     touchX.current = e.touches[0]?.clientX ?? null;
   }
   function onTouchEnd(e: TouchEvent) {
@@ -235,6 +281,82 @@ export function HeroBundlePanel() {
 
   // New slides come in from the reading-end side when moving forward
   const slideStyle = { "--slide-from": `${24 * step * (rtl ? -1 : 1)}px` } as CSSProperties;
+  const btn =
+    "inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3.5 text-[13px] font-bold lg:h-9 lg:text-sm text-[#1B4D2E] transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B4D2E]";
+  const navBtn =
+    "flex size-7 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+
+  // Every slide sits in the same grid cell (the others invisible), so the card is as tall as the tallest
+  // bundle and the page below never jumps when the carousel rotates.
+  const renderSlide = (x: PromoBundle, i: number) => {
+    const cur = i === current;
+    return (
+      <div
+        key={cur ? `${x.id}-${lang}-current` : `${x.id}-ghost`}
+        role={cur ? "group" : undefined}
+        aria-roledescription={cur ? "slide" : undefined}
+        aria-label={cur ? t("promo.slideOf", { i: i + 1, n }) : undefined}
+        aria-hidden={cur ? undefined : true}
+        inert={!cur}
+        style={cur ? slideStyle : undefined}
+        className={`flex h-full gap-x-4 [grid-area:1/1] ${cur ? "motion-safe:animate-[md-hero-slide-in_450ms_ease-out_both]" : "invisible"} ${
+          panel ? "flex-col lg:flex-row lg:items-center" : "flex-col"
+        }`}
+      >
+        {/* "4 + 2 FREE" + the two products */}
+        <div className={`flex shrink-0 items-center gap-3 ${panel ? "lg:flex-col lg:items-start lg:gap-1" : ""}`}>
+          <ProductPair bundle={x} tile={panel ? "size-[56px] lg:size-[84px]" : "size-[64px]"} />
+          <DealNumbers bundle={x} className={panel ? "text-[26px] lg:order-first lg:text-[34px]" : "text-[28px]"} />
+        </div>
+
+        {/* 3 lines: name · mechanic · price (or deal + saving %) */}
+        <div className={`min-w-0 flex-1 ${panel ? "mt-1.5 lg:mt-0" : "mt-2"}`}>
+          <h3 className="truncate text-sm font-bold leading-snug text-white lg:text-base" title={fullName(x)}>
+            {shortName(x)}
+          </h3>
+          <p className="line-clamp-2 text-xs leading-snug text-white/85 lg:text-[13px]" title={mechanic(x)}>
+            {mechanic(x)}
+          </p>
+
+          {authLoading ? (
+            <div className="mt-1.5 space-y-1.5" aria-hidden="true">
+              <div className="h-5 w-40 rounded bg-white/15 motion-safe:animate-pulse" />
+              <div className="h-9 w-32 rounded-lg bg-white/15 motion-safe:animate-pulse" />
+            </div>
+          ) : (
+            <>
+              {showPrices ? (
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 leading-tight">
+                  <span className="font-grotesk text-base font-bold text-white lg:text-lg">{money(x.customer_pays)}</span>
+                  <span className="text-xs text-white/60 line-through">{money(bundleWorth(x))}</span>
+                  <span className="text-xs font-semibold text-white">{t("promo.youSaveAmount", { amount: formatMoney(bundleSaving(x)) })}</span>
+                </p>
+              ) : (
+                <p className="mt-1 text-sm font-semibold leading-tight text-white">{dealLine(x)}</p>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                {showPrices ? (
+                  <button type="button" onClick={() => add(x)} aria-label={`${t("promo.addBundle")}: ${shortName(x)}`} className={btn}>
+                    {addedId === x.id ? <Check size={16} aria-hidden="true" /> : <ShoppingCart size={16} aria-hidden="true" />}
+                    {addedId === x.id ? t("promo.added") : t("promo.addBundle")}
+                  </button>
+                ) : (
+                  // Logged out: log in first, then come back to the home page
+                  <Link href={LOGIN_HREF} aria-label={`${t("promo.addBundle")}: ${shortName(x)}`} className={btn}>
+                    <ShoppingCart size={16} aria-hidden="true" />
+                    {t("promo.addBundle")}
+                  </Link>
+                )}
+                <Link href={detailsHref(x.id)} className="text-sm font-semibold text-white underline underline-offset-2 hover:text-white/80">
+                  {t("promo.viewDetails")}
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section
@@ -242,140 +364,61 @@ export function HeroBundlePanel() {
       aria-label={t("promo.carouselLabel")}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
-      className="flex h-full max-h-[236px] flex-col rounded-2xl border border-[#1B4D2E] bg-[#111111]/85 p-3 text-white shadow-2xl backdrop-blur-md motion-safe:animate-[md-hero-panel-in_600ms_ease-out_both]"
+      // Solid brand green, no transparency or blur: nothing from the hero photo shows through
+      style={{ backgroundColor: BRAND_GREEN }}
+      className={`flex flex-col rounded-2xl text-white shadow-2xl ring-1 ring-black/20 motion-safe:animate-[md-hero-panel-in_600ms_ease-out_both] ${
+        panel ? "h-full px-4 py-3" : "px-4 py-3.5"
+      }`}
     >
-      {/* Countdown row */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <p className="text-xs font-bold leading-tight text-[#3AE18B]">{t("promo.barLead")}</p>
-        <CountdownBoxes />
+      {/* Benefit first, deadline second */}
+      <div>
+        <h2 className={`font-bold leading-snug text-white ${panel ? "text-sm lg:text-lg" : "text-base"}`}>{t("promo.heroTitle")}</h2>
+        <EndsInDays className="mt-0.5 text-xs text-white/75" />
       </div>
 
       {/* Slide */}
-      <div
-        className="relative mt-1.5 min-h-0 flex-1 overflow-hidden"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        aria-live={paused || reduced ? "polite" : "off"}
-      >
-        <div
-          key={`${b.id}-${lang}`}
-          role="group"
-          aria-roledescription="slide"
-          aria-label={t("promo.slideOf", { i: current + 1, n })}
-          style={slideStyle}
-          className="grid h-full grid-cols-[110px_minmax(0,1fr)] items-center gap-3 lg:grid-cols-[140px_minmax(0,1fr)] lg:gap-4 motion-safe:animate-[md-hero-slide-in_450ms_ease-out_both]"
-        >
-          <BundleVisual bundle={b} rtl={rtl} className="h-[112px] lg:h-[128px]" />
-
-          <div className="min-w-0">
-            {/* Badge + what is included on one line */}
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 rounded-full bg-[#3AE18B] px-2 py-0.5 text-[11px] font-bold leading-4 text-[#111111]">{badge(b)}</span>
-              <span className="hidden min-w-0 truncate text-xs text-white/70 lg:block" title={includes(b)}>
-                {includes(b)}
-              </span>
-            </div>
-            <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-white">{name(b)}</h3>
-
-            {authLoading ? (
-              <div className="mt-1.5 space-y-1.5" aria-hidden="true">
-                <div className="h-5 w-32 rounded bg-white/10 motion-safe:animate-pulse" />
-                <div className="h-8 w-28 rounded-lg bg-white/10 motion-safe:animate-pulse" />
-              </div>
-            ) : showPrices ? (
-              <>
-                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="font-grotesk text-lg font-bold leading-none text-white">{money(b.customer_pays)}</span>
-                  <span className="hidden text-xs text-white/50 line-through lg:inline">{money(bundleWorth(b))}</span>
-                  <span className="hidden text-xs font-semibold text-[#3AE18B] lg:inline">
-                    {t("promo.saveAmount", { amount: formatMoney(bundleSaving(b)) })}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <button
-                    type="button"
-                    onClick={() => add(b)}
-                    aria-label={`${t("promo.addBundle")}: ${name(b)}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3AE18B] px-3 text-xs font-bold text-[#111111] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:text-sm"
-                  >
-                    {added ? <Check size={15} aria-hidden="true" /> : <ShoppingCart size={15} aria-hidden="true" />}
-                    {added ? t("promo.added") : t("promo.addBundle")}
-                  </button>
-                  <Link href={detailsHref(b.id)} className="hidden text-xs font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline lg:inline lg:text-sm">
-                    {t("promo.viewDetails")}
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Link
-                  href={LOGIN_HREF}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3AE18B] px-3 text-xs font-bold text-[#111111] transition-colors hover:bg-white lg:text-sm"
-                >
-                  <Lock size={14} aria-hidden="true" />
-                  {t("promo.loginForPrice")}
-                </Link>
-                <Link href={detailsHref(b.id)} className="hidden text-xs font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline lg:inline lg:text-sm">
-                  {t("promo.viewDetails")}
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
+      <div className={`relative min-h-0 overflow-hidden ${panel ? "mt-2 flex-1" : "mt-2.5"}`} aria-live={paused || reduced ? "polite" : "off"}>
+        <div className="grid h-full">{slides.map(renderSlide)}</div>
       </div>
       <span className="sr-only" role="status">{added ? t("promo.added") : ""}</span>
 
-      {/* Arrows + dots · see all */}
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => go(-1)}
-            aria-label={t("promo.prevBundle")}
-            className="flex size-6 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-[#3AE18B] hover:text-[#3AE18B]"
-          >
-            <ChevronLeft size={14} className="rtl:rotate-180" aria-hidden="true" />
+      {/* Arrows + 3 dots · see all */}
+      <div className={`flex items-center justify-between gap-2 ${panel ? "mt-2" : "mt-3"}`}>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => go(-1)} aria-label={t("promo.prevBundle")} className={navBtn}>
+            <ChevronLeft size={16} className="rtl:rotate-180" aria-hidden="true" />
           </button>
-          {/* Tablet: "3 / 10" · lg+: one dot per bundle */}
-          <span dir="ltr" className="px-1.5 text-xs font-semibold tabular-nums text-white/70 lg:hidden" aria-hidden="true">
-            {current + 1} / {n}
-          </span>
-          <div className="hidden items-center lg:flex">
-            {bundles.map((x, i) => (
+          <div className="flex items-center">
+            {slides.map((x, i) => (
               <button
                 key={x.id}
                 type="button"
                 onClick={() => goTo(i)}
                 aria-label={t("promo.showBundle", { n: i + 1 })}
                 aria-current={i === current ? "true" : undefined}
-                className="group flex h-6 items-center px-[3px]"
+                className="group flex h-7 items-center px-1"
               >
                 <span
-                  className={`block h-1.5 rounded-full transition-all ${
-                    i === current ? "w-4 bg-[#3AE18B]" : "w-1.5 bg-white/30 group-hover:bg-white/60"
-                  }`}
+                  className={`block h-2 rounded-full transition-all ${i === current ? "w-5 bg-white" : "w-2 bg-white/40 group-hover:bg-white/70"}`}
                 />
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => go(1)}
-            aria-label={t("promo.nextBundle")}
-            className="flex size-6 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-[#3AE18B] hover:text-[#3AE18B]"
-          >
-            <ChevronRight size={14} className="rtl:rotate-180" aria-hidden="true" />
+          <button type="button" onClick={() => go(1)} aria-label={t("promo.nextBundle")} className={navBtn}>
+            <ChevronRight size={16} className="rtl:rotate-180" aria-hidden="true" />
           </button>
         </div>
         <Link
           href={offersHref("hero")}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#3AE18B] underline-offset-2 hover:underline lg:text-sm"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-white underline-offset-2 hover:underline lg:text-sm"
         >
-          {t("promo.seeAllN", { n })}
+          {t("promo.seeAllN", { n: bundles.length })}
           <ArrowRight size={14} className="rtl:rotate-180" aria-hidden="true" />
         </Link>
       </div>
@@ -383,67 +426,20 @@ export function HeroBundlePanel() {
   );
 }
 
-// ── Mobile: swipe strip under the hero text ──────────────────────────────────
+// ── md+: panel inside the hero ───────────────────────────────────────────────
+
+export function HeroBundlePanel() {
+  return <HeroBundleCard variant="panel" />;
+}
+
+// ── Phones: the same card under the hero text ────────────────────────────────
 
 export function HeroBundleStrip() {
   const { live, bundles } = usePromo();
-  const { user, loading: authLoading } = useAuth();
-  const { lang } = useLanguage();
-  const { t, name, badge, money } = useBundleText();
-  const { add, addedId } = useAddBundle("home_hero_strip");
-  const rtl = lang === "ar";
   if (!live || bundles.length === 0) return null;
-  const showPrices = !!user;
-
   return (
-    <section aria-label={t("promo.carouselLabel")} className="bg-[#111111] pb-3 pt-2.5 text-white motion-safe:animate-[md-hero-panel-in_600ms_ease-out_both]">
-      <div className="flex items-center justify-between gap-3 px-4">
-        <p className="text-xs font-bold text-[#3AE18B]">{t("promo.barLead")}</p>
-        <Link href={offersHref("hero")} className="inline-flex items-center gap-1 text-xs font-semibold text-[#3AE18B]">
-          {t("promo.seeAllN", { n: bundles.length })}
-          <ArrowRight size={13} className="rtl:rotate-180" aria-hidden="true" />
-        </Link>
-      </div>
-      <ul className="mt-2 flex gap-2.5 overflow-x-auto px-4 scroll-px-4 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {bundles.map((b) => {
-          const added = addedId === b.id;
-          return (
-            <li key={b.id} className="w-[250px] shrink-0 snap-start">
-              <div className="flex h-full gap-2.5 rounded-xl border border-[#1B4D2E] bg-white/[0.04] p-2.5">
-                <BundleVisual bundle={b} rtl={rtl} className="h-[84px] w-[76px] shrink-0" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="self-start rounded-full bg-[#3AE18B] px-2 py-px text-[10px] font-bold text-[#111111]">{badge(b)}</span>
-                  <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug">{name(b)}</p>
-                  <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
-                    {authLoading ? (
-                      <div className="h-7 w-full rounded-md bg-white/10" aria-hidden="true" />
-                    ) : showPrices ? (
-                      <>
-                        <span className="font-grotesk text-sm font-bold leading-none">{money(b.customer_pays)}</span>
-                        <button
-                          type="button"
-                          onClick={() => add(b)}
-                          aria-label={`${t("promo.addBundle")}: ${name(b)}`}
-                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-[#3AE18B] px-2.5 text-[11px] font-bold text-[#111111]"
-                        >
-                          {added ? <Check size={13} aria-hidden="true" /> : <ShoppingCart size={13} aria-hidden="true" />}
-                          {added ? t("promo.addedShort") : t("promo.add")}
-                        </button>
-                      </>
-                    ) : (
-                      <Link href={LOGIN_HREF} className="inline-flex h-7 items-center gap-1 rounded-md bg-[#3AE18B] px-2.5 text-[11px] font-bold text-[#111111]">
-                        <Lock size={12} aria-hidden="true" />
-                        {t("promo.loginForPrice")}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <span className="sr-only" role="status">{addedId ? t("promo.added") : ""}</span>
-    </section>
+    <div className="bg-white px-4 pt-4">
+      <HeroBundleCard variant="strip" />
+    </div>
   );
 }

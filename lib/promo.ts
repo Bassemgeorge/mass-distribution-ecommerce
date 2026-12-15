@@ -17,10 +17,19 @@ async function fetchLiveBundles(): Promise<PromoBundle[]> {
   const { data, error } = await supabase.from("promo_bundles_live").select("*").order("sort_order");
   // Throwing keeps a failed read out of the cache
   if (error) throw new Error(error.message);
-  return ((data as Record<string, unknown>[] | null) ?? []).map(normalizeBundle);
+  const rows = (data as Record<string, unknown>[] | null) ?? [];
+  // Short names live on promo_bundles (the view is unchanged); a failed read only drops them
+  const { data: shortNames } = rows.length
+    ? await supabase.from("promo_bundles").select("id, short_name_en, short_name_ar").in("id", rows.map((r) => String(r.id)))
+    : { data: [] };
+  const byId = new Map(((shortNames as Record<string, unknown>[] | null) ?? []).map((r) => [String(r.id), r]));
+  return rows.map((r) => {
+    const s = byId.get(String(r.id));
+    return normalizeBundle(s ? { ...r, short_name_en: s.short_name_en, short_name_ar: s.short_name_ar } : r);
+  });
 }
 
-const getCachedLiveBundles = unstable_cache(fetchLiveBundles, ["promo-bundles-live-v1"], {
+const getCachedLiveBundles = unstable_cache(fetchLiveBundles, ["promo-bundles-live-v2"], {
   revalidate: PROMO_REVALIDATE_SECONDS,
   tags: ["promo"],
 });

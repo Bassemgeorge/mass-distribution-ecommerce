@@ -10,14 +10,17 @@ import { isSourcingStaffPath } from "@/lib/sourcing";
 import { offersHref, PROMO_BAR_COOKIE } from "@/lib/promo-types";
 import CountdownClock from "./CountdownClock";
 
-/** Sitewide offer bar above the header. Closing it hides it for the rest of the browser session. */
+/**
+ * Offer bar above the header on every page except the home page (the hero bundle panel carries the offer there).
+ * Closing it hides it for the rest of the browser session.
+ */
 export default function AnnouncementBar() {
   const { live, bundles } = usePromo();
   const { t } = useLanguage();
   const pathname = usePathname();
   const [closed, setClosed] = useState(false);
 
-  if (!live || closed || pathname.startsWith("/admin") || isSourcingStaffPath(pathname)) return null;
+  if (!live || closed || pathname === "/" || pathname.startsWith("/admin") || isSourcingStaffPath(pathname)) return null;
 
   function close() {
     // Session cookie (no expiry): the server skips the bar on the next page load, so it never flashes

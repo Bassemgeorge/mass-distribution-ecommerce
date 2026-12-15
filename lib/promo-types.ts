@@ -29,6 +29,9 @@ export interface PromoBundle {
   ends_at: string;
   name_en: string;
   name_ar: string | null;
+  /** Short name for tight spaces like the home hero (max ~40 chars); null → fall back to name_en/name_ar */
+  short_name_en: string | null;
+  short_name_ar: string | null;
   badge_en: string | null;
   badge_ar: string | null;
   discount_rate: number;
@@ -58,6 +61,8 @@ export function normalizeBundle(row: Record<string, unknown>): PromoBundle {
     ends_at: String(row.ends_at),
     name_en: String(row.name_en ?? ""),
     name_ar: (row.name_ar as string | null) ?? null,
+    short_name_en: (row.short_name_en as string | null) || null,
+    short_name_ar: (row.short_name_ar as string | null) || null,
     badge_en: (row.badge_en as string | null) ?? null,
     badge_ar: (row.badge_ar as string | null) ?? null,
     discount_rate: num(row.discount_rate),
@@ -106,6 +111,28 @@ export const bundleVat = (b: PromoBundle) =>
   );
 
 export const bundleCartons = (b: PromoBundle) => b.items.reduce((s, i) => s + i.cartons, 0);
+
+/** Total cartons the customer pays for, and gets free. */
+export const paidCartons = (b: PromoBundle) => paidItems(b).reduce((s, i) => s + i.cartons, 0);
+export const freeCartons = (b: PromoBundle) => freeItems(b).reduce((s, i) => s + i.cartons, 0);
+
+/** Deal strength used to rank bundles: free carton value ÷ bundle price (0 for discount-only bundles). */
+export const dealStrength = (b: PromoBundle) => (b.customer_pays > 0 ? b.free_value / b.customer_pays : 0);
+
+/**
+ * Bundles shown in the home hero, in this order (approved 2026-12-15 from the deal-strength ranking).
+ * Any that are not live are replaced by the next strongest free-carton deals.
+ */
+export const HERO_BUNDLE_IDS = ["B04", "B01", "B10"];
+export const HERO_BUNDLE_COUNT = 3;
+
+export function heroBundles(bundles: PromoBundle[]): PromoBundle[] {
+  const picked = HERO_BUNDLE_IDS.map((id) => bundles.find((b) => b.id === id)).filter((b): b is PromoBundle => !!b);
+  const rest = bundles
+    .filter((b) => !picked.includes(b) && freeCartons(b) > 0)
+    .sort((a, c) => dealStrength(c) - dealStrength(a));
+  return [...picked, ...rest].slice(0, HERO_BUNDLE_COUNT);
+}
 
 export function campaignStats(bundles: PromoBundle[]) {
   return {
