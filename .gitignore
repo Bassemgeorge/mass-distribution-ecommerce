@@ -47,3 +47,6 @@ read-pdf2.mjs
 read-pdf3.mjs
 read-pdf4.mjs
 read-pdf5.mjs
+
+# supabase cli (local link state)
+supabase/.temp
