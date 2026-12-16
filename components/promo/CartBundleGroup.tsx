@@ -34,7 +34,7 @@ export default function CartBundleGroup({ line }: { line: CartBundleLine }) {
           const free = i.role === "free";
           return (
             <li key={`${i.role}-${i.product_id}`} className="flex items-center gap-3 py-2">
-              <BundleItemImage productId={i.product_id} imageUrl={i.image_url} alt={pick(i.name_en, i.name_ar)} className="h-12 w-12 shrink-0" />
+              <BundleItemImage productId={i.product_id} imageUrl={i.image_url} imageUrlAr={i.image_url_ar} alt={pick(i.name_en, i.name_ar)} className="h-12 w-12 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-[#111111] leading-snug truncate">{pick(i.name_en, i.name_ar)}</p>
                 <p className="text-xs text-gray-500">{t("promo.cartonsEach", { cartons })}</p>

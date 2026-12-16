@@ -55,7 +55,7 @@ export default function BundleCard({ bundle }: { bundle: PromoBundle }) {
       )}
       <div className="mt-3 grid grid-cols-2 gap-3">
         {pictured.map((i) => (
-          <BundleItemImage key={i.product_id} productId={i.product_id} imageUrl={i.image_url} alt={itemName(i)} className="h-28" />
+          <BundleItemImage key={i.product_id} productId={i.product_id} imageUrl={i.image_url} imageUrlAr={i.image_url_ar} alt={itemName(i)} className="h-28" />
         ))}
       </div>
 

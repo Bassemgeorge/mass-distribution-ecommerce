@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/catalog-labels";
 import { track } from "@/lib/track";
 import { useCountdown } from "@/lib/useCountdown";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { photoSources, usePhotoFallback, usePhotoLang } from "@/lib/product-image";
 import {
   bundleSaving,
   bundleSavingPct,
@@ -116,16 +117,16 @@ function useAddBundle(source: string) {
   return { add, addedId };
 }
 
-/** Product photo: image_url, then the local /products/{id} files, then a package icon. */
+/** Product photo: Arabic photo (Arabic site only), image_url, the local /products/{id} files, then a package icon. */
 function ProductShot({ item, alt, sizes }: { item: PromoBundleItem; alt: string; sizes: string }) {
-  const srcs = [
-    ...(item.image_url ? [item.image_url] : []),
-    `/products/${item.product_id}.png`,
-    `/products/${item.product_id}.jpg`,
-    `/products/${item.product_id}.webp`,
-  ];
-  const [index, setIndex] = useState(0);
-  const src = srcs[index];
+  const lang = usePhotoLang();
+  const { src, onError } = usePhotoFallback(
+    photoSources(lang, item.image_url, item.image_url_ar, [
+      `/products/${item.product_id}.png`,
+      `/products/${item.product_id}.jpg`,
+      `/products/${item.product_id}.webp`,
+    ])
+  );
   if (!src) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-[#1B4D2E]" role="img" aria-label={alt}>
@@ -134,7 +135,7 @@ function ProductShot({ item, alt, sizes }: { item: PromoBundleItem; alt: string;
     );
   }
   return (
-    <Image key={src} src={src} alt={alt} fill sizes={sizes} className="object-contain p-1.5" onError={() => setIndex((i) => i + 1)} />
+    <Image key={src} src={src} alt={alt} fill sizes={sizes} className="object-contain p-1.5" onError={onError} />
   );
 }
 

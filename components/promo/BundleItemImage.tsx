@@ -1,29 +1,34 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
 import { Package } from "lucide-react";
+import { photoSources, usePhotoFallback, usePhotoLang } from "@/lib/product-image";
 
-/** Product photo for a bundle line: image_url, then the local /products/{id} files, then a placeholder box. */
+/**
+ * Product photo for a bundle line: Arabic photo (Arabic site only), then image_url, then the local
+ * /products/{id} files, then a placeholder box.
+ */
 export default function BundleItemImage({
   productId,
   imageUrl,
+  imageUrlAr = null,
   alt,
   className = "",
 }: {
   productId: number;
   imageUrl: string | null;
+  imageUrlAr?: string | null;
   alt: string;
   className?: string;
 }) {
-  const srcs = [
-    ...(imageUrl ? [imageUrl] : []),
-    `/products/${productId}.png`,
-    `/products/${productId}.jpg`,
-    `/products/${productId}.webp`,
-  ];
-  const [index, setIndex] = useState(0);
-  const src = srcs[index];
+  const lang = usePhotoLang();
+  const { src, onError } = usePhotoFallback(
+    photoSources(lang, imageUrl, imageUrlAr, [
+      `/products/${productId}.png`,
+      `/products/${productId}.jpg`,
+      `/products/${productId}.webp`,
+    ])
+  );
 
   return (
     <div className={`relative overflow-hidden rounded-xl bg-[#F3F6F4] ${className}`}>
@@ -35,7 +40,7 @@ export default function BundleItemImage({
           fill
           sizes="(max-width: 768px) 45vw, 160px"
           className="object-contain p-2"
-          onError={() => setIndex((i) => i + 1)}
+          onError={onError}
           unoptimized={src.includes("supabase.co")}
         />
       ) : (

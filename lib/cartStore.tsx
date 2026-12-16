@@ -19,6 +19,8 @@ export interface CartProduct {
   pricePerCarton: number; // selling price — 1 carton minimum
   hasTax: boolean;
   image: string;
+  /** Optional Arabic pack shot (Arabic site); falls back to image */
+  imageAr?: string | null;
   isOnSale?: boolean;
   originalCartonPrice?: number | null;
   isSoldOut?: boolean;

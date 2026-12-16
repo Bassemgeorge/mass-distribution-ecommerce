@@ -21,6 +21,8 @@ export interface DbProduct {
   pack_size: string | null;
   case_count: string | null;
   image_url: string | null;
+  /** Optional Arabic pack shot; shown on the Arabic site, falls back to image_url */
+  image_url_ar?: string | null;
   is_active: boolean;
   stock: number;
   is_on_sale: boolean | null;
@@ -77,6 +79,7 @@ export function toProduct(p: DbProduct) {
     vatRate: p.vat_rate == null ? 0.14 : Number(p.vat_rate),
     hasTax: (p.vat_rate == null ? 0.14 : Number(p.vat_rate)) > 0,
     image: p.image_url ?? "/placeholder-product.svg",
+    imageAr: p.image_url_ar ?? null,
     isOnSale: p.is_on_sale ?? false,
     originalCartonPrice: p.original_carton_price ?? null,
     // null means "unknown / not tracked"; treat as in-stock

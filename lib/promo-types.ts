@@ -19,6 +19,8 @@ export interface PromoBundleItem {
   name_en: string;
   name_ar: string | null;
   image_url: string | null;
+  /** Optional Arabic pack shot (Arabic site); falls back to image_url */
+  image_url_ar: string | null;
 }
 
 export interface PromoBundle {
@@ -78,6 +80,7 @@ export function normalizeBundle(row: Record<string, unknown>): PromoBundle {
       name_en: String(i.name_en ?? ""),
       name_ar: (i.name_ar as string | null) ?? null,
       image_url: (i.image_url as string | null) || null,
+      image_url_ar: (i.image_url_ar as string | null) || null,
     })),
     paid_value: num(row.paid_value),
     free_value: num(row.free_value),
